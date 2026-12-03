@@ -400,3 +400,64 @@ Future phase migrations should be separate and must not be pre-created merely to
 - Seed data cannot be mistaken for real production activity
 - Backup/export and rollback procedures documented
 
+
+## Learn content foundation
+
+The public Learn routes read through `getLearnCatalog()`. The current adapter
+uses the typed catalog and existing reading guides. A database adapter can
+replace it once Learn authoring moves to Supabase.
+
+- Categories and instructors have stable identifiers. Courses reference both
+  and carry a slug, publication state, access type, and editorial feature flag.
+- Modules belong to a course. Lessons belong to a module. Both have an explicit
+  position, unique within their parent. Lessons carry a format and reference
+  materials, assignments, or assessments where applicable.
+- Paths have ordered course memberships. Workshops store timezone-aware start
+  times, host and registration details. Resources have a category, format, and
+  link or storage reference.
+- Editors manage courses, the curriculum, publishing, categories, instructors,
+  workshops, resources, and attachments. Public reads expose published content
+  only. Private storage and signed access apply to restricted course materials.
+- In the learning experience phase, enrollment is unique per learner and
+  course, and lesson progress is unique per enrollment and lesson. Use stable
+  lesson IDs so curriculum reordering preserves learner progress. Learners can
+  access only their own records, and progress updates verify course membership.
+  Assessment attempts and assignment submissions can reference the same
+  enrollment and lesson IDs.
+
+## Shop storefront and commerce boundaries
+
+The Phase 1 catalog uses `shop_categories`, `shop_products`,
+`shop_product_variants`, and `shop_collections`. The browser cart holds only
+product slugs, SKUs, and quantities. Current product data determines the
+shown subtotal and which lines can be included in a Telegram inquiry. A
+draft inquiry does not reserve stock or create an order.
+
+For Phase 2, store customer and saved address records against the existing
+Supabase Auth user ID. Guest orders should use an expiring opaque lookup
+token with only its hash stored. Persist a price and currency snapshot per
+order line, with separately recorded delivery fee and discounts. Stock
+reservation and its release should be transactional and keyed to an order.
+Keep fulfillment status separate from payment status. Serve digital assets
+from private storage to purchasers with verified access.
+
+Use a server-side provider adapter with initiation, verification, and refund
+operations. Store immutable payment attempts, use an idempotent reference for
+initiation, and deduplicate webhook deliveries and provider transaction IDs.
+Validate callback authenticity, then verify provider reference, merchant
+account, amount, currency, and final status before applying a payment. Apply
+that state change and the inventory commit atomically. Redirects and uploaded
+receipts can only display or initiate a review. Bank transfers require
+reconciliation against the merchant's bank statement by authorized staff.
+Reconcile refunds before treating the funds as returned. Derive reporting
+from verified payments net of refunds.
+
+Telebirr offers a merchant C2B checkout with a server-created order. A gateway
+such as Chapa documents Telebirr and CBE Birr support and server verification.
+The selected integration depends on Anbabi's merchant approval and
+credentials. Keep secrets server-side and test signed notifications, duplicate
+delivery, failed payments and refunds before enabling live charges.
+
+- Telebirr C2B guide — https://developer.ethiotelecom.et/docs/H5%20C2B%20Web%20Payment%20Integration%20Quick%20Guide/Introduction
+- Chapa payment methods — https://developer.chapa.co/payment-methods
+- Chapa webhook verification — https://developer.chapa.co/integrations/webhooks
