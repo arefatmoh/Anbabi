@@ -104,8 +104,9 @@ export function ContactPage({
             {inquiries.map((inquiry, index) => (
               <PaperPanel
                 key={inquiry.id}
+                id={inquiry.id}
                 surface={index === 1 || index === 4 ? "peach" : "paper"}
-                className="relative flex h-full flex-col overflow-hidden p-6"
+                className="relative flex h-full scroll-mt-32 flex-col overflow-hidden p-6"
               >
                 <Image
                   src={

@@ -30,6 +30,8 @@ type DecoratedCTASectionProps = {
     | "about"
     | "contact"
     | "policy";
+  /** Keep only the two edge doodles: drops the corner book, the middle sparkle and the arrow by the button. */
+  minimalDecor?: boolean;
   className?: string;
   children?: ReactNode;
 };
@@ -39,7 +41,12 @@ const accentMap = {
   cycle: ["ctaLoopArrow", "ctaOpenBook", "ctaSparkleSwish", "ctaDashedArrow"],
   books: ["ctaOpenBook", "ctaCorner", "ctaSparkleAlt", "ctaPageSwish"],
   voices: ["voicesQuote", "ctaSparkleSwish", "ctaBookSpark", "voicesUnderline"],
-  community: ["ctaLoopArrowAlt", "communityGroup", "communityHeart", "ctaSparkle"],
+  community: [
+    "ctaLoopArrowAlt",
+    "communityGroup",
+    "communityHeart",
+    "ctaSparkle",
+  ],
   about: ["ctaOpenBook", "ctaLoopArrow", "emphasisRays", "ctaPageSwish"],
   contact: ["contactStamp", "ctaBookSpark", "ctaLoopArrow", "contactTape"],
   policy: ["policyPaper", "ctaCorner", "ctaSparkle", "ctaPageSwish"],
@@ -53,6 +60,7 @@ export function DecoratedCTASection({
   secondaryAction,
   tone = "orange",
   accent = "home",
+  minimalDecor = false,
   className,
   children,
 }: DecoratedCTASectionProps) {
@@ -78,26 +86,30 @@ export function DecoratedCTASection({
           isCharcoal && "brightness-0 invert",
         )}
       />
-      <DoodleDecoration
-        asset={cornerAccent}
-        width={260}
-        height={210}
-        mobileHidden
-        className={cn(
-          "absolute bottom-4 left-5 hidden w-32 -rotate-6 opacity-35 lg:block",
-          isCharcoal && "brightness-0 invert",
-        )}
-      />
-      <DoodleDecoration
-        asset={sparkleAccent}
-        width={220}
-        height={120}
-        mobileHidden
-        className={cn(
-          "absolute top-1/2 right-1/3 hidden w-28 -translate-y-1/2 opacity-30 xl:block",
-          isCharcoal && "brightness-0 invert",
-        )}
-      />
+      {minimalDecor ? null : (
+        <>
+          <DoodleDecoration
+            asset={cornerAccent}
+            width={260}
+            height={210}
+            mobileHidden
+            className={cn(
+              "absolute bottom-4 left-5 hidden w-32 -rotate-6 opacity-35 lg:block",
+              isCharcoal && "brightness-0 invert",
+            )}
+          />
+          <DoodleDecoration
+            asset={sparkleAccent}
+            width={220}
+            height={120}
+            mobileHidden
+            className={cn(
+              "absolute top-1/2 right-1/3 hidden w-28 -translate-y-1/2 opacity-30 xl:block",
+              isCharcoal && "brightness-0 invert",
+            )}
+          />
+        </>
+      )}
       <DoodleDecoration
         asset={edgeAccent}
         width={360}
@@ -134,15 +146,17 @@ export function DecoratedCTASection({
           {children}
         </div>
         <div className="relative flex flex-col gap-3 sm:flex-row lg:flex-col xl:flex-row">
-          <DoodleDecoration
-            asset="ctaDashedArrow"
-            width={180}
-            height={92}
-            className={cn(
-              "absolute -top-14 -left-14 hidden w-24 -rotate-12 opacity-45 xl:block",
-              isCharcoal && "brightness-0 invert",
-            )}
-          />
+          {minimalDecor ? null : (
+            <DoodleDecoration
+              asset="ctaDashedArrow"
+              width={180}
+              height={92}
+              className={cn(
+                "absolute -top-14 -left-14 hidden w-24 -rotate-12 opacity-45 xl:block",
+                isCharcoal && "brightness-0 invert",
+              )}
+            />
+          )}
           <LinkButton
             href={action.href}
             external={action.external}

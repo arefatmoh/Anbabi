@@ -1,5 +1,5 @@
 import "@fontsource-variable/caveat/wght.css";
-import "@fontsource-variable/fraunces/wght.css";
+import "@fontsource/dm-serif-display/400.css";
 import "@fontsource-variable/manrope/wght.css";
 import "@fontsource/noto-sans-ethiopic/400.css";
 import "@fontsource/noto-sans-ethiopic/600.css";
@@ -7,8 +7,7 @@ import "./globals.css";
 
 import type { Metadata, Viewport } from "next";
 
-import { SiteFooter } from "@/components/layout/site-footer";
-import { SiteHeader } from "@/components/layout/site-header";
+import { ServiceWorkerRegistration } from "@/components/pwa/service-worker-registration";
 import { siteConfig } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -20,8 +19,14 @@ export const metadata: Metadata = {
   description: siteConfig.description,
   applicationName: siteConfig.shortName,
   icons: {
-    icon: "/favicon.svg?v=3",
+    // Browser tab icon: the helper's book face (the logo favicon stays at /favicon.svg).
+    icon: "/favicon-face.svg?v=1",
     apple: "/assets/brand/anbabi-icon-180.png",
+  },
+  appleWebApp: {
+    capable: true,
+    title: "Anbabi",
+    statusBarStyle: "default",
   },
   openGraph: {
     type: "website",
@@ -35,6 +40,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   themeColor: "#FFFDF9",
   colorScheme: "light",
+  viewportFit: "cover",
 };
 
 export default function RootLayout({
@@ -51,9 +57,8 @@ export default function RootLayout({
         >
           Skip to content
         </a>
-        <SiteHeader />
-        <main id="main-content">{children}</main>
-        <SiteFooter />
+        {children}
+        <ServiceWorkerRegistration />
       </body>
     </html>
   );

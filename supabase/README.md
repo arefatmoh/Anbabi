@@ -2,7 +2,7 @@
 
 This folder starts the Read & Revive / አንባቢ Phase 1 content database.
 
-This is a database foundation, not an active integration: the Next.js app reads from its local content repository and does not open a Supabase connection.
+The Shop can read its catalog from Supabase once configured. Other public content uses the local repository.
 
 ## Files
 
@@ -42,3 +42,38 @@ supabase gen types typescript --linked --schema public > src/lib/database/genera
 ```
 
 Then create the first secured admin user in Supabase Auth and add a matching `profiles` row with `role = 'super_admin'`.
+
+## Shop catalog
+
+Apply migration `003_shop_catalog.sql` to a local or approved hosted project.
+Set the public Supabase URL and anon key from `.env.example` for the storefront.
+The storefront reads through the anon API under RLS. It never uses a
+service-role key. When neither value is configured, development uses the
+existing sample shelf and production displays an empty catalog.
+
+### Staff publishing workflow
+
+Use Supabase Studio's Table Editor with an individually authorized project
+account. The application data policies additionally grant catalog editing to
+authenticated profiles with an editor, admin, or super-admin role.
+
+1. Create or select a category in `shop_categories`.
+2. Add a draft in `shop_products`. Use a stable lowercase slug, a description,
+   and a product type. For specifications use a JSON object with text values
+   such as Author, ISBN, Format, Edition, File format, or License. For images
+   use a JSON array of objects with `src` and `alt`. Upload approved photos
+   to a public product-media location and use the resulting HTTPS URLs.
+3. Add a variant row in `shop_product_variants` for each unique SKU, including
+   single-option products. Prices are integer santim (450 ETB is 45000);
+   leave price null for a quote. Set stock to zero when sold out or null when
+   it needs confirmation. Use compare-at pricing only for an approved offer.
+4. Verify media and variants. Publish with status `published`, a publication
+   timestamp at or before the current time, and `is_mock = false`. Archive
+   products to withdraw them while retaining their identifiers.
+5. Create a collection in `shop_collections`. List product slugs in display
+   order and publish it when the included products are ready. The featured
+   flags determine editorial placements.
+
+Verify anon access to published products and variants. Check that a normal
+authenticated reader cannot write catalog rows and cannot read mock, draft,
+archived, or future-dated products or their variants.

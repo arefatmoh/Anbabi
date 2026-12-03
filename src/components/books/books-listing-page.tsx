@@ -1,80 +1,104 @@
-import Image from "next/image";
-import Link from "next/link";
 import type { CSSProperties } from "react";
 
-import { BookCard } from "@/components/books/book-card";
 import { BookShowcase } from "@/components/books/book-showcase";
+import { ReadingPathMap } from "@/components/books/reading-path-map";
+import { cycleProgress } from "@/components/cycle/current-cycle-hero";
+import { RiseOnView } from "@/components/layout/footer-motion";
+import { ShopPromoBanner } from "@/components/shop/shop-promo-banner";
 import { Container } from "@/components/ui/container";
-import { DecorativeAsset } from "@/components/ui/doodle-decoration";
-import { SectionDivider } from "@/components/ui/section-divider";
-import { NumberBadge } from "@/components/ui/number-badge";
-import { MobileSwipeRail } from "@/components/ui/mobile-swipe-rail";
 import { DecoratedCTASection } from "@/components/ui/decorated-cta-section";
-import { EmptyState } from "@/components/ui/empty-state";
+import { LineIcon, type LineIconName } from "@/components/ui/line-icon";
 import { Section } from "@/components/ui/section";
 import { SectionHeader } from "@/components/ui/section-header";
 import { assets } from "@/lib/assets";
-import type { MockBook, MockVoice, ReadingCycle } from "@/lib/content-types";
+import type {
+  MockBook,
+  ReadingCircle,
+  ReadingCycle,
+  ShopItem,
+  ShopPromo,
+} from "@/lib/content-types";
 import { siteConfig } from "@/lib/site";
-import { cn } from "@/lib/utils";
 
-export type BooksFilter = "all" | "current" | "completed" | "focus" | "habits" | "purpose";
-
-const filters: readonly { value: BooksFilter; label: string }[] = [
-  { value: "all", label: "All books" },
-  { value: "current", label: "Current cycle" },
-  { value: "completed", label: "Completed" },
-  { value: "focus", label: "Focus" },
-  { value: "habits", label: "Habits" },
-  { value: "purpose", label: "Purpose" },
+const readingPath: readonly {
+  title: string;
+  description: string;
+  icon: LineIconName;
+}[] = [
+  {
+    title: "Pick a book",
+    description:
+      "Start with a question you are carrying, and find the book that meets it.",
+    icon: "openBook",
+  },
+  {
+    title: "Read with the circle",
+    description:
+      "Follow the weekly rhythm, one part at a time, with readers beside you.",
+    icon: "people",
+  },
+  {
+    title: "Reflect as you go",
+    description:
+      "Mark the lines that challenge, confirm, or change how you think.",
+    icon: "pen",
+  },
+  {
+    title: "Share your voice",
+    description:
+      "Bring one thought to the discussion, or write it up for the blog.",
+    icon: "chat",
+  },
+  {
+    title: "Add it to your shelf",
+    description:
+      "Save the books you finish, and the ones you want next, to your shelf in My reading.",
+    icon: "shelf",
+  },
 ];
-
-const readingPath = [
-  [
-    "Choose with intention",
-    "Begin with the question or season you are carrying.",
-  ],
-  [
-    "Read at a steady rhythm",
-    "Give the book enough time to become a conversation.",
-  ],
-  [
-    "Reflect beyond the page",
-    "Notice what challenges, confirms, or changes your thinking.",
-  ],
-  ["Bring your voice", "Discuss the idea and shape your own response to it."],
-] as const;
-
-function matchesFilter(book: MockBook, filter: BooksFilter) {
-  if (filter === "all") return true;
-  if (filter === "current") return book.status === "current";
-  if (filter === "completed") return book.status === "completed-cycle";
-  return book.themes.some((theme) => theme.toLowerCase() === filter);
-}
 
 export function BooksListingPage({
   books,
   currentBook,
   currentCycle,
-  voices,
-  activeFilter,
+  circles = [],
+  shopOffer = null,
 }: {
   books: readonly MockBook[];
   currentBook: MockBook;
   currentCycle: ReadingCycle;
-  voices: readonly MockVoice[];
-  activeFilter: BooksFilter;
+  /** A shop offer to promote at the bottom; without one the page invites readers to join. */
+  shopOffer?: { promo: ShopPromo; item: ShopItem } | null;
+  /** Circles reading alongside the main cycle (sample circles only in development). */
+  circles?: readonly ReadingCircle[];
 }) {
-  const visibleBooks = books.filter((book) =>
-    matchesFilter(book, activeFilter),
+  const progress = cycleProgress(currentCycle);
+  const runningCircles = circles.filter(
+    (circle) => circle.status === "running",
   );
-  const voiceCount = (book: MockBook) =>
-    voices.filter((voice) => voice.relatedBookSlug === book.slug).length;
+  const circleStats =
+    runningCircles.length > 0
+      ? {
+          circles: runningCircles.length,
+          readers: runningCircles.reduce(
+            (total, circle) => total + circle.members,
+            0,
+          ),
+        }
+      : null;
 
   return (
     <>
-      <Section className="books-discovery-hero relative overflow-hidden pt-10 sm:pt-14" style={{ "--books-wall": `url(${assets.textures.sunlitBooksWall})` } as CSSProperties}>
-        <Container>
+      <Section
+        className="books-discovery-hero relative overflow-hidden pt-10 sm:pt-14"
+        style={
+          {
+            "--books-wall": `url(${assets.textures.sunlitBooksWall})`,
+          } as CSSProperties
+        }
+      >
+        <span className="books-room-light" aria-hidden="true" />
+        <Container className="relative">
           <div className="relative z-10 mx-auto max-w-4xl text-center">
             <p className="font-note text-brand-orange-deep text-2xl sm:text-3xl">
               Books that move through the circle.
@@ -85,143 +109,81 @@ export function BooksListingPage({
             </h1>
           </div>
 
-          <BookShowcase books={books} currentBook={currentBook} cycleSlug={currentCycle.slug} />
+          <BookShowcase
+            books={books}
+            currentBook={currentBook}
+            cycleSlug={currentCycle.slug}
+            progress={
+              progress.total > 0
+                ? {
+                    week: progress.week,
+                    total: progress.total,
+                    percent: progress.percent,
+                    thisWeek: progress.current?.title,
+                  }
+                : null
+            }
+            circleStats={circleStats}
+          />
         </Container>
       </Section>
 
-      <SectionDivider variant="leaf" className="bg-cream/55" />
-
-      <Section>
+      <Section className="bg-peach/55 overflow-hidden pt-10 pb-12 sm:pt-12 sm:pb-14 lg:pt-12 lg:pb-14">
         <Container className="relative">
-          <DecorativeAsset
-            src={assets.doodles.underlineArrowOrange}
-            width={226}
-            height={74}
-            className="absolute top-20 left-8 hidden w-36 opacity-65 lg:block"
-          />
+          <ReadingPathMap className="pointer-events-none absolute -top-2 right-6 hidden w-48 lg:block" />
           <SectionHeader
-            eyebrow="The reading shelf"
-            title="Different books. Different doors into reflection."
-            description="Browse by the kind of question you want to explore. The filters stay light so discovery still feels human."
+            eyebrow="Your reading path"
+            title="One book can start a whole journey."
+            description="Every book on the shelf follows the same circle rhythm. Here is how a reader goes from picking a book to keeping it on their shelf."
           />
-          <nav className="mt-8 flex flex-wrap gap-2" aria-label="Filter books">
-            {filters.map((filter) => (
-              <Link
-                key={filter.value}
-                href={
-                  filter.value === "all"
-                    ? "/books"
-                    : `/books?filter=${filter.value}`
-                }
-                aria-current={
-                  activeFilter === filter.value ? "page" : undefined
-                }
-                className={cn(
-                  "focus-visible:outline-brand-orange inline-flex min-h-11 items-center rounded-full border px-4 text-xs font-extrabold tracking-[0.06em] uppercase focus-visible:outline-3 focus-visible:outline-offset-2",
-                  activeFilter === filter.value
-                    ? "border-brand-orange-deep bg-peach"
-                    : "border-ink/20 bg-cream hover:border-ink",
-                )}
-              >
-                {filter.label}
-              </Link>
-            ))}
-          </nav>
-
-          {visibleBooks.length > 0 ? (
-            <>
-              <MobileSwipeRail
-                label="Swipe through The reading shelf"
-                hint="Swipe shelf"
-                className="mt-10"
-              >
-                {visibleBooks.map((book) => (
-                  <BookCard
-                    key={book.slug}
-                    book={book}
-                    relatedVoices={voiceCount(book)}
-                  />
-                ))}
-              </MobileSwipeRail>
-
-              <div className="mt-10 hidden gap-7 md:grid md:grid-cols-2 lg:grid-cols-3">
-                {visibleBooks.map((book, index) => (
-                  <BookCard
-                    key={book.slug}
-                    book={book}
-                    relatedVoices={voiceCount(book)}
-                    className={index === 1 ? "lg:translate-y-6" : undefined}
-                  />
-                ))}
-              </div>
-            </>
-          ) : (
-            <div className="mt-10">
-              <EmptyState
-                title="No book matches this path yet."
-                description="Return to the full shelf and follow another theme."
-                actionLabel="Browse all books"
-                actionHref="/books"
-              />
-            </div>
-          )}
+          <RiseOnView>
+            <ol className="path-steps relative z-10 mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+              {readingPath.map((step, index) => (
+                <li
+                  key={step.title}
+                  style={
+                    {
+                      "--i": index,
+                      "--draw-delay": `${index * 120}ms`,
+                    } as CSSProperties
+                  }
+                  className="path-step bg-paper relative flex flex-col rounded-2xl p-5"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="path-step-icon">
+                      <LineIcon name={step.icon} className="size-6" />
+                    </span>
+                    <span className="font-display text-brand-orange/35 text-3xl leading-none font-semibold">
+                      {String(index + 1).padStart(2, "0")}
+                    </span>
+                  </div>
+                  <h3 className="font-display mt-4 text-xl leading-snug font-semibold">
+                    {step.title}
+                  </h3>
+                  <p className="text-ink/65 mt-1.5 text-sm leading-6">
+                    {step.description}
+                  </p>
+                </li>
+              ))}
+            </ol>
+          </RiseOnView>
         </Container>
       </Section>
 
-      <Section className="bg-peach/55 overflow-hidden">
-        <Container className="relative">
-          <DecorativeAsset
-            src={assets.books.pageCurl}
-            width={140}
-            height={140}
-            className="absolute bottom-0 left-0 hidden w-24 -rotate-6 opacity-45 lg:block"
-          />
-          <Image
-            src={assets.books.readingPath}
-            alt=""
-            width={271}
-            height={139}
-            className="pointer-events-none absolute top-0 right-8 hidden w-52 opacity-60 lg:block"
-          />
-          <SectionHeader
-            eyebrow="A book is a beginning"
-            title="From choosing a book to finding your voice."
-            description="The shelf connects back to the same reading-circle rhythm: read, reflect, discuss, and shape what the book changed."
-          />
-          <ol className="journey-line relative z-10 mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            {readingPath.map(([title, description], index) => (
-              <li
-                key={title}
-                className="border-ink bg-cream rounded-[1.5rem] border-2 p-5 shadow-[3px_3px_0_#111]"
-              >
-                <NumberBadge
-                  value={index + 1}
-                  size="md"
-                  shape={index % 2 === 0 ? "sticker" : "dashed"}
-                  tilted={index % 2 === 1}
-                />
-                <h3 className="font-display mt-4 text-2xl font-semibold">
-                  {title}
-                </h3>
-                <p className="text-ink/68 mt-3 text-sm leading-6">
-                  {description}
-                </p>
-              </li>
-            ))}
-          </ol>
-        </Container>
-      </Section>
-
-      <DecoratedCTASection
-        accent="books"
-        eyebrow="One book. Shared questions. Deeper reading."
-        title="Ready to read with the circle?"
-        action={{
-          label: "Join Current Reading Cycle",
-          href: siteConfig.telegramUrl,
-          external: true,
-        }}
-      />
+      {shopOffer ? (
+        <ShopPromoBanner promo={shopOffer.promo} item={shopOffer.item} />
+      ) : (
+        <DecoratedCTASection
+          accent="books"
+          eyebrow="One book. Shared questions. Deeper reading."
+          title="Ready to read with the circle?"
+          action={{
+            label: "Join Current Reading Cycle",
+            href: siteConfig.telegramUrl,
+            external: true,
+          }}
+        />
+      )}
     </>
   );
 }

@@ -4,10 +4,12 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 
+import { AppIcon } from "@/components/app/app-icons";
 import { BrandLogo } from "@/components/brand/brand-logo";
-import { ArrowIcon } from "@/components/ui/button";
+import { TelegramAlertButton } from "@/components/layout/telegram-alert-button";
+import { TelegramJoinButton } from "@/components/layout/telegram-join-dialog";
 import { Container } from "@/components/ui/container";
-import { primaryNavigation, siteConfig } from "@/lib/site";
+import { primaryNavigation } from "@/lib/site";
 import { cn } from "@/lib/utils";
 
 function MenuIcon({ open }: { open: boolean }) {
@@ -35,25 +37,29 @@ function MenuIcon({ open }: { open: boolean }) {
 function HeaderActions({ className, onNavigate }: { className?: string; onNavigate?: () => void }) {
   return (
     <div className={cn("header-actions", className)}>
-      <a
-        href={siteConfig.telegramUrl}
-        target="_blank"
-        rel="noreferrer"
-        aria-label="Become a member on Telegram"
-        onClick={onNavigate}
-        className="header-action header-action-member group"
-      >
-        Become a member
-        <span className="text-brand-orange" aria-hidden="true"><ArrowIcon /></span>
-      </a>
+      <Link href="/app" onClick={onNavigate} className="header-action header-action-ink">
+        <AppIcon name="book" className="size-[1.1rem] shrink-0" />
+        <span className="xl:hidden">Open my reading space</span>
+        <span className="hidden xl:inline">My reading</span>
+      </Link>
+      <TelegramJoinButton
+        label="Log in"
+        onOpen={onNavigate}
+        className="header-action header-action-outline"
+      />
+      <TelegramJoinButton
+        label="Sign up"
+        onOpen={onNavigate}
+        className="header-action header-action-solid"
+      />
     </div>
   );
 }
 
 export function SiteHeader() {
   const pathname = usePathname();
-  const isHome = pathname === "/";
   const [menuOpen, setMenuOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
     function closeOnEscape(event: KeyboardEvent) {
@@ -64,13 +70,30 @@ export function SiteHeader() {
     return () => window.removeEventListener("keydown", closeOnEscape);
   }, []);
 
-  return (
-    <header className={cn("bg-paper/95 sticky top-0 z-50 border-b backdrop-blur-md", isHome ? "border-transparent" : "border-ink/10")}>
-      <Container className={cn("flex min-h-[4.75rem] items-center justify-between gap-5", isHome && "lg:min-h-[6.25rem]")}>
-        <BrandLogo />
+  useEffect(() => {
+    function updateScrolled() {
+      setScrolled(window.scrollY > 8);
+    }
 
-        <nav aria-label="Primary navigation" className="hidden xl:block">
-          <ul className="flex items-center gap-4 xl:gap-6 2xl:gap-8">
+    updateScrolled();
+    window.addEventListener("scroll", updateScrolled, { passive: true });
+    return () => window.removeEventListener("scroll", updateScrolled);
+  }, []);
+
+  return (
+    // Stays at the top while scrolling, on a plain solid background (no blur or see-through effect).
+    // On the home page the bottom line only appears once the page is scrolled.
+    <header
+      className={cn(
+        "bg-paper sticky top-0 z-50 border-b transition-colors",
+        pathname === "/" && !scrolled ? "border-transparent" : "border-ink/10",
+      )}
+    >
+      <Container className="flex min-h-16 items-center justify-between gap-5 lg:min-h-[4.25rem]">
+        <BrandLogo className="[&_img]:w-[4rem] sm:[&_img]:w-[4.4rem]" />
+
+        <nav aria-label="Primary navigation" className="hidden xl:mx-auto xl:block">
+          <ul className="flex items-center gap-1 2xl:gap-4">
             {primaryNavigation.map((item) => {
               const active =
                 item.href === "/"
@@ -84,9 +107,8 @@ export function SiteHeader() {
                     aria-current={active ? "page" : undefined}
                     onClick={() => setMenuOpen(false)}
                     className={cn(
-                      "hover:bg-peach/65 focus-visible:outline-brand-orange inline-flex min-h-11 items-center whitespace-nowrap rounded-xl px-2 text-base font-bold transition focus-visible:outline-3 focus-visible:outline-offset-2",
-                      isHome && "font-display rounded-none hover:bg-transparent hover:underline hover:decoration-brand-orange hover:decoration-2 hover:underline-offset-4",
-                      active && (isHome ? "underline decoration-brand-orange decoration-2 underline-offset-4" : "bg-peach text-brand-orange-deep"),
+                      "font-display focus-visible:outline-brand-orange hover:decoration-brand-orange inline-flex min-h-10 items-center whitespace-nowrap px-2 text-[0.9rem] font-semibold transition hover:underline hover:decoration-2 hover:underline-offset-[6px] focus-visible:outline-3 focus-visible:outline-offset-2",
+                      active && "decoration-brand-orange underline decoration-2 underline-offset-[6px]",
                     )}
                   >
                     {item.label}
@@ -100,6 +122,15 @@ export function SiteHeader() {
         <div className="hidden xl:block">
           <HeaderActions />
         </div>
+
+        {/* The single Telegram button sits in the header's right corner at every width. */}
+        <span className="ml-auto inline-flex items-center gap-2 xl:ml-0">
+          {/* Phones and tablets: one tap into the reader app without opening the menu. */}
+          <Link href="/app" aria-label="Open my reading space" title="My reading" className="reading-space-button xl:hidden">
+            <AppIcon name="book" className="size-[1.35rem]" />
+          </Link>
+          <TelegramAlertButton />
+        </span>
 
         <button
           type="button"

@@ -1,7 +1,6 @@
 import Image from "next/image";
 
 import { Chip } from "@/components/ui/chip";
-import { NumberBadge } from "@/components/ui/number-badge";
 import type { ScheduleStep, TimelineState } from "@/lib/content-types";
 import { assets } from "@/lib/assets";
 import { cn } from "@/lib/utils";
@@ -29,18 +28,13 @@ const timelineIcons = [
   assets.icons.trophy,
 ] as const;
 
+// Compact week cards (no number row above them; the week label names each step).
 function TimelineStep({ step, index }: { step: ScheduleStep; index: number }) {
   return (
-    <li className="relative grid grid-cols-[2.75rem_1fr] gap-4 md:block">
-      <NumberBadge
-        value={index + 1}
-        shape={step.state === "current" ? "sticker" : "circle"}
-        tilted={step.state === "current"}
-        className="relative z-10 md:mx-auto"
-      />
+    <li className="relative">
       <article
         className={cn(
-          "relative overflow-hidden rounded-[1.5rem] border-2 p-5 md:mt-5 md:min-h-64",
+          "relative h-full overflow-hidden rounded-[1.25rem] border-2 p-4",
           stateStyles[step.state],
         )}
       >
@@ -60,14 +54,12 @@ function TimelineStep({ step, index }: { step: ScheduleStep; index: number }) {
             {stateLabels[step.state]}
           </Chip>
         </div>
-        <h3 className="font-display mt-3 text-2xl font-semibold">
+        <h3 className="font-display mt-2 text-xl leading-snug font-semibold">
           {step.title}
         </h3>
-        <p className="text-ink/70 mt-3 text-sm leading-6">
-          {step.readingTarget}
-        </p>
-        <div className="border-ink/15 mt-4 border-t pt-4">
-          <p className="text-xs font-extrabold tracking-wide uppercase">
+        <p className="text-ink/70 mt-1 text-sm">{step.readingTarget}</p>
+        <div className="border-ink/15 mt-3 border-t pt-3 pr-10">
+          <p className="text-[0.7rem] font-extrabold tracking-wide uppercase">
             Reflection prompt
           </p>
           <p className="text-ink/70 mt-1 text-sm leading-6">{step.prompt}</p>
@@ -80,14 +72,13 @@ function TimelineStep({ step, index }: { step: ScheduleStep; index: number }) {
 export function ReadingTimeline({ steps }: { steps: readonly ScheduleStep[] }) {
   return (
     <div className="relative">
-      <Image
-        src={assets.doodles.readingPathLoopBlack}
-        alt=""
-        width={488}
-        height={64}
-        className="pointer-events-none absolute top-3 left-[8%] hidden h-12 w-[84%] object-fill opacity-30 md:block"
-      />
-      <ol className="relative grid gap-5 md:grid-cols-4 md:gap-4">
+      <ol
+        className={cn(
+          "relative grid gap-4 sm:grid-cols-2",
+          // Keep every week, closing included, on one row on large screens.
+          steps.length >= 5 ? "lg:grid-cols-5" : "lg:grid-cols-4",
+        )}
+      >
         {steps.map((step, index) => (
           <TimelineStep key={step.id} step={step} index={index} />
         ))}

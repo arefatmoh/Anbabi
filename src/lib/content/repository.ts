@@ -1,4 +1,6 @@
-﻿import type {
+import { learnCatalog, type Resource } from "@/lib/content/learn-catalog";
+import type {
+  Announcement,
   AboutCopy,
   AboutTrustMarker,
   AboutValue,
@@ -14,6 +16,11 @@
   MockVoice,
   PolicyPageContent,
   ReadingCycle,
+  ShopItem,
+  ShopOrderStep,
+  ShopPromo,
+  ReadingCircle,
+  Testimonial,
 } from "@/lib/content-types";
 import {
   aboutCopy,
@@ -33,6 +40,12 @@ import {
   readingJourney,
   homeImpactStats,
   homePrograms,
+  learnGuides,
+  shopItems,
+  shopOrderSteps,
+  shopPromo,
+  readingCircles,
+  testimonials,
 } from "@/lib/mock-content";
 
 export type HomeContent = {
@@ -41,6 +54,7 @@ export type HomeContent = {
   journey: readonly JourneyStep[];
   impactStats: readonly HomeImpactStat[];
   programs: readonly HomeProgram[];
+  testimonials: readonly Testimonial[];
 };
 
 export type CurrentCycleContent = {
@@ -74,6 +88,11 @@ export type CommunityContent = {
   recognition: readonly string[];
   currentCycle: ReadingCycle;
 };
+export type ShopContent = {
+  items: readonly ShopItem[];
+  orderSteps: readonly ShopOrderStep[];
+  currentCycle: ReadingCycle;
+};
 export type BookDetailContent = {
   book: MockBook;
   currentCycle: ReadingCycle;
@@ -95,17 +114,31 @@ export async function getHomeContent(): Promise<HomeContent> {
     currentCycle: mockCurrentCycle,
     featuredVoices: mockVoices.slice(0, 3),
     journey: readingJourney,
-    // Development figures have not been verified for public use.
-    impactStats: process.env.NODE_ENV === "development" ? homeImpactStats : [],
+    // Figures confirmed by the project owner for public use (Nov 2026).
+    impactStats: homeImpactStats,
     programs: homePrograms,
+    // Sample quotes appear only in development; the live site shows real (isMock: false) ones only.
+    testimonials:
+      process.env.NODE_ENV === "development"
+        ? testimonials
+        : testimonials.filter((item) => !item.isMock),
   };
 }
 
 export async function getCurrentCycleContent(): Promise<CurrentCycleContent> {
   return {
     currentCycle: mockCurrentCycle,
-    relatedVoices: mockVoices.filter((voice) => voice.relatedBookSlug === mockCurrentCycle.book.slug),
+    relatedVoices: mockVoices.filter(
+      (voice) => voice.relatedBookSlug === mockCurrentCycle.book.slug,
+    ),
   };
+}
+
+/** Circles reading alongside the main cycle. Sample circles appear only in development. */
+export async function getReadingCircles(): Promise<readonly ReadingCircle[]> {
+  return process.env.NODE_ENV === "development"
+    ? readingCircles
+    : readingCircles.filter((circle) => !circle.isMock);
 }
 
 export async function getCycleBySlug(
@@ -196,10 +229,147 @@ export async function getContactContent(): Promise<ContactContent> {
   };
 }
 
+/** Rotating top-bar news, derived from the newest published content. */
+export async function getAnnouncements(): Promise<readonly Announcement[]> {
+  const latestVoice = mockVoices[0];
+  const openPrograms = homePrograms.filter(
+    (program) => program.status === "open",
+  );
+  const pricedShopItems = shopItems.filter(
+    (item) =>
+      process.env.NODE_ENV === "development" && /\d/.test(item.priceLabel),
+  );
+
+  return [
+    {
+      id: `cycle:${mockCurrentCycle.slug}`,
+      label: "Now reading",
+      text: mockCurrentCycle.title,
+      href: `/cycles/${mockCurrentCycle.slug}`,
+    },
+    {
+      id: `book:${mockCurrentCycle.book.slug}`,
+      label: "Get the book",
+      text: `${mockCurrentCycle.book.title} by ${mockCurrentCycle.book.author}, order your copy`,
+      href: "/shop",
+    },
+    ...pricedShopItems.map((item) => ({
+      id: `shop:${item.id}`,
+      label: "In the shop",
+      text: `${item.name}, ${item.priceLabel}`,
+      href: "/shop",
+    })),
+    ...(latestVoice
+      ? [
+          {
+            id: `voice:${latestVoice.slug}`,
+            label: "New on the blog",
+            text: latestVoice.title,
+            href: `/voices/${latestVoice.slug}`,
+          },
+        ]
+      : []),
+    ...openPrograms.map((program) => ({
+      id: `program:${program.title}`,
+      label: "Applications open",
+      text: program.title,
+      href: "/programs",
+    })),
+  ];
+}
+
+export type AppContent = {
+  currentCycle: ReadingCycle;
+  voices: readonly MockVoice[];
+  books: readonly MockBook[];
+  programs: readonly HomeProgram[];
+  announcements: readonly Announcement[];
+};
+
+/** Everything the reader app (/app) needs from the shared content source. */
+export async function getAppContent(): Promise<AppContent> {
+  return {
+    currentCycle: mockCurrentCycle,
+    voices: mockVoices,
+    books: mockBooks,
+    programs: homePrograms,
+    announcements: await getAnnouncements(),
+  };
+}
+
+export type ProgramsContent = {
+  programs: readonly HomeProgram[];
+  currentCycle: ReadingCycle;
+};
+
+export async function getProgramsContent(): Promise<ProgramsContent> {
+  return { programs: homePrograms, currentCycle: mockCurrentCycle };
+}
+
+export async function getLearnContent() {
+  const now = Date.now();
+  const upcomingWorkshops = learnCatalog.workshops
+    .filter(
+      (workshop) =>
+        workshop.format === "Live" && Date.parse(workshop.startsAt) >= now,
+    )
+    .sort(
+      (first, second) =>
+        Date.parse(first.startsAt) - Date.parse(second.startsAt),
+    )
+    .slice(0, 2);
+  return { currentCycle: mockCurrentCycle, upcomingWorkshops };
+}
+
+/**
+ * The current shop offer with its item, or null. Sample offers appear only in
+ * development, so the live site never shows an invented discount.
+ */
+export async function getShopPromo(): Promise<{
+  promo: ShopPromo;
+  item: ShopItem;
+} | null> {
+  if (
+    shopPromo.isMock &&
+    (process.env.NODE_ENV !== "development" ||
+      process.env.NEXT_PUBLIC_SUPABASE_URL)
+  )
+    return null;
+  const item = shopItems.find((entry) => entry.id === shopPromo.itemId);
+  return item ? { promo: shopPromo, item } : null;
+}
+
+export async function getShopContent(): Promise<ShopContent> {
+  return {
+    items: shopItems,
+    orderSteps: shopOrderSteps,
+    currentCycle: mockCurrentCycle,
+  };
+}
+
 export async function getPrivacyContent(): Promise<PolicyPageContent> {
   return privacyPolicy;
 }
 
 export async function getCommunityGuidelinesContent(): Promise<PolicyPageContent> {
   return communityGuidelinesPolicy;
+}
+
+export async function getLearnCatalog() {
+  const resources: Resource[] = learnGuides.map((guide) => ({
+    id: guide.id,
+    title: guide.title,
+    description: guide.description,
+    category: "reading-writing",
+    format: "Guide",
+    steps: guide.steps,
+  }));
+
+  return {
+    ...learnCatalog,
+    resources,
+    testimonials: learnCatalog.testimonials.filter(
+      (item) => !item.isMock || process.env.NODE_ENV === "development",
+    ),
+  };
 }

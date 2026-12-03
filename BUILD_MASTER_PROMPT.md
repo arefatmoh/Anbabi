@@ -75,7 +75,7 @@ Its central product is the **Reading Cycle**:
 
 ## Font system
 
-- Editorial headings: **Fraunces**
+- Editorial headings: **DM Serif Display** (matches the Figma wireframe; replaced Fraunces)
 - Body and UI: **Manrope**
 - Small handwritten accents: **Caveat**, used sparingly
 - Amharic display support: **Menbere**
@@ -209,6 +209,8 @@ Build the public website first.
 - Books
 - Community
 - Voices
+- Learn (`/learn`; reading, note-taking, discussion, and reflection guides)
+- Shop (`/shop`; orders are handled through Telegram, no on-site checkout)
 - Programs
 - One dominant CTA: Join Current Reading Cycle
 

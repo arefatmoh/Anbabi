@@ -28,6 +28,12 @@ export function MobileJoinBar({ href }: { href: string }) {
     return () => observer.disconnect();
   }, []);
 
+  // Let other floating UI (the site helper) move above this bar while it shows.
+  useEffect(() => {
+    document.documentElement.toggleAttribute("data-bottom-bar", visible);
+    return () => document.documentElement.removeAttribute("data-bottom-bar");
+  }, [visible]);
+
   if (!visible) return null;
 
   return (

@@ -228,3 +228,20 @@
 
 
 
+
+### Learn foundation
+
+- [x] Add Learn discovery, course and path details, workshops, and resources.
+- [x] Add course search and category, level, format, and duration filters.
+- [x] Preserve the reading guides and tie their practice to the Current Reading Cycle.
+- [ ] Add approved workshop dates and broader course coverage as content becomes available.
+- [ ] Connect authenticated enrollment, progress, and editor publishing in the learning experience phase.
+
+### Shop foundation
+
+- [x] Build the Shop homepage, catalog, collections, product pages, and device cart.
+- [x] Add search, filters, price sorting, and catalog pagination.
+- [x] Add staff catalog policies, publication gating, and a Supabase Studio workflow.
+- [ ] Connect the approved Supabase project and publish confirmed prices, photos, and stock.
+- [ ] Connect checkout, payment verification, delivery, order history, and digital fulfillment.
+- [ ] Connect an opt-in email newsletter and publish sales-based rankings when data exists.
