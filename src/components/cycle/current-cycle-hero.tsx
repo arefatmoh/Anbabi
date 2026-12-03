@@ -1,20 +1,24 @@
-﻿import Image from "next/image";
-
-import { BookCoverPlaceholder } from "@/components/cycle/book-cover-placeholder";
-import { CycleStatusChip } from "@/components/cycle/cycle-status-chip";
+﻿import { BookCoverImage } from "@/components/books/book-cover-image";
 import { ArrowIcon, LinkButton } from "@/components/ui/button";
-import { DecorativeAsset } from "@/components/ui/doodle-decoration";
-import { PaperPanel } from "@/components/ui/paper-panel";
-import { assets } from "@/lib/assets";
 import type { ReadingCycle } from "@/lib/content-types";
 import { siteConfig } from "@/lib/site";
 import { cn } from "@/lib/utils";
 
-const metadata = [
-  { key: "dateLabel", label: "Cycle", icon: assets.icons.calendar },
-  { key: "durationLabel", label: "Rhythm", icon: assets.icons.discussion },
-  { key: "targetLabel", label: "Target", icon: assets.icons.notebook },
+const facts = [
+  { key: "dateLabel", label: "Cycle" },
+  { key: "durationLabel", label: "Rhythm" },
+  { key: "targetLabel", label: "Target" },
 ] as const;
+
+/** Where the circle is in the weekly plan, from the schedule's "Week n" steps. */
+export function cycleProgress(cycle: ReadingCycle) {
+  const weeks = cycle.schedule.filter((step) => /^week/i.test(step.label));
+  const currentIndex = weeks.findIndex((step) => step.state === "current");
+  const done = weeks.filter((step) => step.state === "completed").length;
+  const week = currentIndex >= 0 ? currentIndex + 1 : done;
+  const current = cycle.schedule.find((step) => step.state === "current");
+  return { week, total: weeks.length, percent: weeks.length ? Math.round((week / weeks.length) * 100) : 0, current };
+}
 
 export function CurrentCycleHero({
   cycle,
@@ -25,103 +29,125 @@ export function CurrentCycleHero({
   compact?: boolean;
   showStatusBadge?: boolean;
 }) {
+  const { book } = cycle;
+  const progress = cycleProgress(cycle);
+
   return (
-    <PaperPanel
-      className={cn(
-        "paper-grain relative overflow-hidden",
-        compact ? "p-6 sm:p-8" : "p-6 sm:p-10 lg:p-12",
-      )}
-    >
-      <DecorativeAsset
-        src={assets.cycle.path}
-        width={456}
-        height={160}
-        className="absolute top-8 right-8 hidden w-72 rotate-3 opacity-18 lg:block"
-      />
-      <DecorativeAsset
-        src={assets.cycle.flag}
-        width={150}
-        height={150}
-        className="absolute top-6 left-8 hidden w-14 -rotate-6 opacity-70 sm:block lg:left-auto lg:right-[42%]"
-      />
-      <div
-        className={cn(
-          "grid items-center gap-8",
-          compact
-            ? "lg:grid-cols-[0.72fr_1.28fr]"
-            : "lg:grid-cols-[0.8fr_1.2fr] lg:gap-14",
-        )}
-      >
-        <BookCoverPlaceholder
-          book={cycle.book}
-          className={compact ? "max-w-52" : "max-w-72"}
-        />
-        <div className="relative z-10">
-          {showStatusBadge ? (
-            <div className="flex flex-wrap gap-2">
-              <CycleStatusChip status={cycle.status} label={cycle.statusLabel} />
-            </div>
-          ) : null}
-          <p className="font-note text-brand-orange-deep mt-5 text-2xl">
-            Current Reading Cycle
-          </p>
+    <article className="cycle-card relative overflow-hidden bg-white">
+      <div className="grid items-center sm:grid-cols-[auto_minmax(0,1fr)]">
+        {/* Just the book */}
+        <div className="flex justify-center px-6 pt-8 sm:py-9 sm:pr-0 sm:pl-9 lg:pl-10">
+          <div className={cn("cycle-card-cover relative aspect-[2/3]", compact ? "w-36 sm:w-44 lg:w-52" : "w-40 sm:w-48 lg:w-56")}>
+            {book.coverImage ? (
+              <BookCoverImage
+                src={book.coverImage.src}
+                alt={book.coverImage.alt}
+                sizes="(min-width: 1024px) 14rem, 12rem"
+                className="object-cover"
+                preload
+                fallback={
+                  <div className="bg-cream absolute inset-0 flex flex-col justify-center gap-3 p-5">
+                    <p className="font-display text-xl leading-tight">{book.title}</p>
+                    <p className="text-ink/65 text-sm">{book.author}</p>
+                  </div>
+                }
+              />
+            ) : (
+              <div className="bg-cream absolute inset-0 flex flex-col justify-center gap-3 p-5">
+                <p className="font-display text-xl leading-tight">{book.title}</p>
+                <p className="text-ink/65 text-sm">{book.author}</p>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Details */}
+        <div className="flex flex-col p-6 sm:p-9 lg:p-10">
+          <div className="flex flex-wrap items-center gap-2">
+            {cycle.genre ? (
+              <span className="cycle-card-genre">
+                <svg viewBox="0 0 20 20" fill="none" aria-hidden="true" className="size-4">
+                  <path d="M3 8h14L10 3.5 3 8Zm1.5 1.5v5.5m4-5.5v5.5m3-5.5v5.5m4-5.5v5.5M3 16.5h14" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+                Reading in {cycle.genre}
+              </span>
+            ) : null}
+            {showStatusBadge ? (
+              <span className="text-ink/70 inline-flex items-center gap-1.5 rounded-full border border-black/10 px-3 py-1 text-xs font-semibold">
+                <span className="cycle-card-live" aria-hidden="true" />
+                {cycle.statusLabel}
+              </span>
+            ) : (
+              <span className="text-ink/60 inline-flex items-center gap-1.5 px-1 text-xs font-semibold">
+                <span className="cycle-card-live" aria-hidden="true" />
+                Now reading
+              </span>
+            )}
+          </div>
+
           <h2
             className={cn(
-              "font-display mt-2 leading-[1.02] font-semibold tracking-[-0.035em] text-balance",
-              compact
-                ? "text-4xl sm:text-5xl"
-                : "text-5xl sm:text-6xl lg:text-7xl",
+              "font-display mt-5 leading-[1.05] font-semibold tracking-[-0.03em] text-balance",
+              compact ? "text-3xl sm:text-4xl lg:text-[2.6rem]" : "text-4xl sm:text-5xl",
             )}
           >
-            {cycle.title}
+            {book.title}
           </h2>
-          <p className="text-ink/72 mt-5 max-w-2xl leading-7 sm:text-lg sm:leading-8">
-            {cycle.shortDescription}
+          <p className="text-ink/60 mt-2 text-sm font-medium">
+            by <span className="text-ink">{book.author}</span> · {cycle.title}
           </p>
-          <div className="mt-6 grid gap-3 sm:grid-cols-3">
-            {metadata.map((item) => (
-              <div
-                key={item.key}
-                className="border-ink/15 bg-paper/70 flex items-start gap-3 rounded-2xl border p-3"
-              >
-                <Image
-                  src={item.icon}
-                  alt=""
-                  width={48}
-                  height={48}
-                  className="mt-0.5 size-8 object-contain"
-                />
-                <div>
-                  <p className="text-[0.68rem] font-extrabold tracking-[0.1em] uppercase">
-                    {item.label}
-                  </p>
-                  <p className="text-ink/70 mt-1 text-xs leading-5">
-                    {cycle[item.key]}
-                  </p>
-                </div>
+          <p className="text-ink/72 mt-4 max-w-2xl text-[0.95rem] leading-7">{cycle.shortDescription}</p>
+
+          <dl className="mt-6 grid overflow-hidden rounded-2xl border border-black/10 bg-[#fbf8f3] sm:grid-cols-3">
+            {facts.map((fact, index) => (
+              <div key={fact.key} className={cn("px-4 py-3", index > 0 && "border-t border-black/10 sm:border-t-0 sm:border-l")}>
+                <dt className="text-ink/45 text-[0.65rem] font-bold tracking-[0.14em] uppercase">{fact.label}</dt>
+                <dd className="mt-1 text-sm font-semibold">{cycle[fact.key]}</dd>
               </div>
             ))}
-          </div>
-          <div className="mt-7 flex flex-col gap-3 sm:flex-row">
-            <LinkButton
-              id="cycle-primary-cta"
-              href={siteConfig.telegramUrl}
-              external
-              size="lg"
-            >
-              Join Current Reading Cycle <ArrowIcon />
+          </dl>
+
+          {progress.total > 0 ? (
+            <div className="mt-5">
+              <div className="flex items-baseline justify-between gap-3 text-xs">
+                <span className="text-ink/55 font-semibold">Circle progress</span>
+                <span className="text-brand-orange-deep font-bold">
+                  Week {progress.week} of {progress.total}
+                </span>
+              </div>
+              <div
+                className="mt-2 h-2 overflow-hidden rounded-full bg-black/[0.07]"
+                role="progressbar"
+                aria-label="Circle progress"
+                aria-valuemin={0}
+                aria-valuemax={progress.total}
+                aria-valuenow={progress.week}
+                aria-valuetext={`Week ${progress.week} of ${progress.total}`}
+              >
+                <div className="cycle-card-progress h-full rounded-full" style={{ width: `${progress.percent}%` }} />
+              </div>
+              {progress.current ? (
+                <p className="text-ink/70 mt-3 text-sm leading-6">
+                  <span className="text-ink font-semibold">This week:</span> {progress.current.title}{" "}
+                  <span className="text-ink/50">({progress.current.readingTarget})</span>
+                </p>
+              ) : null}
+            </div>
+          ) : null}
+
+          <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center">
+            <LinkButton id="cycle-primary-cta" href={siteConfig.telegramUrl} external>
+              Join this cycle <ArrowIcon />
             </LinkButton>
             {compact ? (
-              <LinkButton href="/current-cycle" variant="secondary" size="lg">
+              <LinkButton href="/current-cycle" variant="secondary">
                 View cycle details
               </LinkButton>
             ) : null}
           </div>
-          <p className="text-ink/55 mt-3 text-xs">
-            Reading prompts and circle discussions continue in Telegram.
-          </p>
+          <p className="text-ink/50 mt-3 text-xs">Prompts and discussions continue on Telegram.</p>
         </div>
       </div>
-    </PaperPanel>
+    </article>
   );
 }

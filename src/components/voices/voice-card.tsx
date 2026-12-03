@@ -35,13 +35,23 @@ export function VoiceCard({
           featured && !mobileSwipe ? "min-h-64" : "h-44",
         )}
       >
-        <Image
-          src={coverAssets[voice.cover]}
-          alt=""
-          width={1213}
-          height={880}
-          className="duration-standard absolute inset-0 h-full w-full object-contain p-5 transition-transform motion-safe:group-hover:scale-[1.03]"
-        />
+        {voice.photo ? (
+          <Image
+            src={voice.photo.src}
+            alt={voice.photo.alt}
+            fill
+            sizes="(min-width: 768px) 40rem, 100vw"
+            className="duration-standard object-cover transition-transform motion-safe:group-hover:scale-[1.03]"
+          />
+        ) : (
+          <Image
+            src={coverAssets[voice.cover]}
+            alt=""
+            width={1213}
+            height={880}
+            className="duration-standard absolute inset-0 h-full w-full object-contain p-5 transition-transform motion-safe:group-hover:scale-[1.03]"
+          />
+        )}
       </div>
       <div className="p-6">
         <div className="flex flex-wrap gap-2">
@@ -64,9 +74,11 @@ export function VoiceCard({
         {!mobileSwipe ? (
           <p className="text-ink/70 mt-3 text-sm leading-7">{voice.excerpt}</p>
         ) : null}
-        <p className="text-ink/55 mt-4 text-xs">
-          From <span className="font-semibold">{voice.relatedBook}</span>
-        </p>
+        {voice.relatedBook ? (
+          <p className="text-ink/55 mt-4 text-xs">
+            From <span className="font-semibold">{voice.relatedBook}</span>
+          </p>
+        ) : null}
         <div className="text-ink/55 mt-4 flex flex-wrap gap-x-3 gap-y-1 text-xs">
           <span>{voice.author}</span>
           <span aria-hidden="true">·</span>

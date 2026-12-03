@@ -15,6 +15,8 @@ export const siteConfig = {
   description:
     "A warm reading circle for young people in Ethiopia to read together, reflect deeply, discuss ideas, and grow their voices.",
   telegramUrl: "https://t.me/ReadRevive",
+  contactPhone: { display: "+251 92 886 6148", href: "tel:+251928866148" },
+  contactEmail: "contact@anbabi.org",
   siteUrl,
 } as const;
 
@@ -22,12 +24,55 @@ export const primaryNavigation = [
   { label: "Home", href: "/" },
   { label: "Current Cycle", href: "/current-cycle" },
   { label: "Books", href: "/books" },
-  { label: "Community", href: "/community" },
-  { label: "Voices", href: "/voices" },
+  { label: "Programs", href: "/programs" },
+  { label: "Blog", href: "/voices" },
+  { label: "Learn", href: "/learn" },
+  { label: "Shop", href: "/shop" },
 ] as const;
 
-export const footerNavigation = [
-  ...primaryNavigation.slice(1),
-  { label: "About", href: "/about" },
-  { label: "Contact", href: "/contact" },
-] as const;
+export type SocialNetwork = "telegram" | "facebook" | "instagram" | "tiktok" | "youtube";
+
+/**
+ * Official social profiles. Only Telegram is confirmed so far; an empty href
+ * hides that icon on the live site until its URL is added here.
+ */
+export const socialLinks: readonly { network: SocialNetwork; label: string; href: string }[] = [
+  { network: "telegram", label: "Telegram", href: "https://t.me/ReadRevive" },
+  { network: "facebook", label: "Facebook", href: "" },
+  { network: "instagram", label: "Instagram", href: "" },
+  { network: "tiktok", label: "TikTok", href: "" },
+  { network: "youtube", label: "YouTube", href: "" },
+];
+
+type FooterLink ={ label: string; href: string; external?: boolean };
+
+export const footerGroups: readonly { title: string; links: readonly FooterLink[] }[] = [
+  {
+    title: "Explore",
+    links: [
+      { label: "Books", href: "/books" },
+      { label: "Programs", href: "/programs" },
+      { label: "Blog", href: "/voices" },
+      { label: "Learn", href: "/learn" },
+      { label: "Shop", href: "/shop" },
+    ],
+  },
+  {
+    title: "Community",
+    links: [
+      { label: "Join a book circle", href: "https://t.me/ReadRevive", external: true },
+      { label: "Current cycle", href: "/current-cycle" },
+      { label: "Write for us", href: "/contact" },
+      { label: "Volunteer with us", href: "/contact#volunteer" },
+      { label: "Guidelines", href: "/community-guidelines" },
+    ],
+  },
+  {
+    title: "About",
+    links: [
+      { label: "Our story", href: "/about" },
+      { label: "Contact", href: "/contact" },
+      { label: "Privacy", href: "/privacy" },
+    ],
+  },
+];

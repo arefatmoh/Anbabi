@@ -13,17 +13,25 @@ import type {
   MockVoice,
   PolicyPageContent,
   ReadingCycle,
+  LearnGuide,
+  ShopItem,
+  ShopPromo,
+  ShopOrderStep,
+  ReadingCircle,
+  Testimonial,
 } from "@/lib/content-types";
 import { readingCircleBooks } from "@/lib/reading-circle-books";
 import { upcomingBooks } from "@/lib/upcoming-books";
 
+/** Confirmed by the project owner for public display (Nov 2026). Update here as the circle grows. */
 export const homeImpactStats: readonly HomeImpactStat[] = [
-  { value: 50, suffix: "+", label: "members" },
-  { value: 3, suffix: "+", label: "training & workshops" },
-  { value: 3, suffix: "+", label: "books read" },
+  { value: 300, suffix: "+", label: "members" },
+  { value: 13, suffix: "+", label: "training & workshops" },
+  { value: 7, suffix: "+", label: "books read" },
   { value: 200, suffix: "+", label: "daily blog readers" },
 ];
 
+// Sample program details (deadlines, lengths, schedules): replace with confirmed details before launch.
 export const homePrograms: readonly HomeProgram[] = [
   {
     category: "Skills",
@@ -33,6 +41,48 @@ export const homePrograms: readonly HomeProgram[] = [
     action: "Apply Now",
     status: "open",
     href: "/contact",
+    deadline: "2026-12-15",
+    details: ["6 weekly sessions", "Saturday mornings", "Ages 15–25"],
+    about:
+      "Six Saturday sessions where you write every week, get kind and honest feedback, and finish with a piece ready to publish on the Anbabi blog.",
+    training: [
+      {
+        label: "Week 1",
+        title: "Finding your voice",
+        description:
+          "Free-writing, reading strong openings, and choosing what you want to say.",
+      },
+      {
+        label: "Week 2",
+        title: "Shaping an idea",
+        description:
+          "Turning a thought into a clear point with a beginning, middle and end.",
+      },
+      {
+        label: "Weeks 3–4",
+        title: "Drafting and feedback",
+        description:
+          "Writing a full draft and giving and receiving feedback in small groups.",
+      },
+      {
+        label: "Week 5",
+        title: "Editing with care",
+        description: "Cutting, sharpening and checking facts, line by line.",
+      },
+      {
+        label: "Week 6",
+        title: "Sharing your work",
+        description: "Reading your piece aloud and preparing it for the blog.",
+      },
+    ],
+    outcomes: [
+      "A finished, edited piece",
+      "A chance to be published on the blog",
+      "Feedback habits you can keep using",
+      "Certificate of completion",
+    ],
+    audience:
+      "Young people aged 15 to 25 who want to write more clearly and confidently. No experience needed.",
   },
   {
     category: "Leadership",
@@ -42,6 +92,38 @@ export const homePrograms: readonly HomeProgram[] = [
     action: "Apply Now",
     status: "open",
     href: "/contact",
+    deadline: "2026-12-22",
+    details: ["3 months", "Monthly meetups", "Mentor support"],
+    about:
+      "Three months of monthly meetups and small-group mentoring for readers who want to lead: run a reading circle, start a local initiative, and support others along the way.",
+    training: [
+      {
+        label: "Month 1",
+        title: "Leading a conversation",
+        description:
+          "How to host a reading circle, ask open questions, and make room for every voice.",
+      },
+      {
+        label: "Month 2",
+        title: "From idea to initiative",
+        description:
+          "Planning a small community project inspired by a book, with a mentor's help.",
+      },
+      {
+        label: "Month 3",
+        title: "Mentoring others",
+        description:
+          "Supporting newer readers, giving feedback, and sharing what you learned.",
+      },
+    ],
+    outcomes: [
+      "Lead your own reading circle",
+      "A community project plan",
+      "A mentor in your corner",
+      "Recognition from the Anbabi team",
+    ],
+    audience:
+      "Active readers who have joined at least one reading cycle and want to take on more.",
   },
   {
     category: "Reading",
@@ -51,6 +133,8 @@ export const homePrograms: readonly HomeProgram[] = [
     action: "Closed",
     status: "closed",
     href: "/books",
+    deadline: "2026-11-01",
+    details: ["4 weeks", "Evening sessions", "All readers"],
   },
 ];
 export const mockBooks: readonly MockBook[] = [
@@ -127,166 +211,476 @@ export const mockBooks: readonly MockBook[] = [
   },
   ...upcomingBooks,
 ];
+// Book, genre and end date (11 Dec 2026) confirmed by the project owner (Nov 2026).
+// The weekly plan and reading targets below are sample structure: replace with
+// the real schedule when it is set.
 export const mockCurrentCycle: ReadingCycle = {
   isMock: true,
-  slug: "animal-farm-reading-circle",
+  slug: "state-and-government-reading-circle",
   status: "active",
   statusLabel: "Current cycle",
-  title: "Animal Farm Reading Circle",
+  title: "State and Government Reading Circle",
+  genre: "Politics",
   shortDescription:
-    "Read George Orwell’s Animal Farm together and explore its questions about power, language, and the promises a community makes.",
+    "Read Muhammad Asad’s The Principles of State and Government in Islam together and talk through what makes power fair, how people take part in decisions, and what leaders owe the people they serve.",
   book: mockBooks[0],
 
-  dateLabel: "Current reading cycle",
-  durationLabel: "Read and reflect together",
-  targetLabel: "Bring a question to the circle",
+  dateLabel: "Ends 11 Dec 2026",
+  durationLabel: "One section a week",
+  targetLabel: "Finish the book by 11 Dec",
   whySelected:
-    "Animal Farm gives the circle a story to explore together: how do power, language, and leadership shape a community’s shared ideals?",
+    "After Animal Farm’s story about power going wrong, this book asks the next question: what would a just, accountable government actually look like?",
   readerFit: [
-    "Readers who enjoy stories with deeper questions",
-    "Anyone interested in leadership and fairness",
+    "Readers curious about politics and governance",
+    "Anyone interested in faith and public life",
     "Curious people ready to discuss ideas with others",
   ],
-  schedule: [],
+  schedule: [
+    {
+      id: "state-government-week-1",
+      label: "Week 1",
+      title: "Why ask about the state at all?",
+      readingTarget: "Opening chapters",
+      prompt:
+        "Why does Asad think a community needs to think carefully about how it is governed?",
+      state: "completed",
+    },
+    {
+      id: "state-government-week-2",
+      label: "Week 2",
+      title: "Law and the limits of power",
+      readingTarget: "Next section",
+      prompt:
+        "What should be fixed by principle, and what should each community decide for itself?",
+      state: "completed",
+    },
+    {
+      id: "state-government-week-3",
+      label: "Week 3",
+      title: "Consultation: deciding together",
+      readingTarget: "Middle chapters",
+      prompt:
+        "What would real consultation (shura) look like in a school, a community, or a country today?",
+      state: "current",
+    },
+    {
+      id: "state-government-week-4",
+      label: "Week 4",
+      title: "Leaders who answer to people",
+      readingTarget: "Final chapters",
+      prompt: "How can people keep those who govern accountable?",
+      state: "upcoming",
+    },
+    {
+      id: "state-government-closing",
+      label: "Closing · 11 Dec",
+      title: "Closing session and reflections",
+      readingTarget: "Bring one question and one reflection",
+      prompt:
+        "Which idea from the book would you most want to see practised where you live?",
+      state: "closing",
+    },
+  ],
   prompts: [
-    "How do the animals’ original hopes change as power shifts on the farm?",
-    "How does language influence what the animals believe?",
-    "What makes a leader accountable to a community?",
+    "What makes a government legitimate in Asad’s view?",
+    "How should consultation (shura) work in practice today?",
+    "What does it mean for leaders to be accountable to the people they serve?",
   ],
 };
 
+// Sample blog posts (topics from the owner's design reference). The body text is placeholder
+// writing and must be replaced with the real posts before launch.
+// Photos: drop each file into public/assets/blog/ and add `photo: { src, alt }` to its post.
 export const mockVoices: readonly MockVoice[] = [
   {
     isMock: true,
-    slug: "what-deep-work-changed-about-my-evenings",
-    title: "What Deep Work Changed About My Evenings",
+    slug: "reading-one-book-changed-how-i-see-climate-anxiety",
+    photo: {
+      src: "/assets/blog/climate-anxiety.webp",
+      alt: "A young man reading thoughtfully by a window overlooking a dry hillside",
+      caption: "A reader pauses by a window overlooking a dry hillside.",
+      credit: "AI-generated illustration",
+    },
+    title: "How Reading One Book Changed the Way I See Climate Anxiety",
     subtitle:
-      "One protected hour taught me that attention needs a place to land.",
+      "A story about people who chose to act helped me move from worry to something I could actually do.",
     excerpt:
-      "Protecting one quiet hour changed more than my schedule; it changed the quality of the questions I could stay with.",
-    author: "Liya M.",
+      "I used to feel paralyzed by news about the planet. Then I picked up a book that didn't just explain the problem — it handed me a story about people who chose to act anyway.",
+    author: "Zainab Moussa",
     authorNote:
-      "Liya writes about reading practice, attention, and the small routines that make reflection possible.",
-    category: "Reflection",
-    tags: ["Focus", "Reading Practice", "Attention"],
-    publishedLabel: "May 18",
-    readingTime: "4 min read",
-    relatedBook: "Deep Work",
-    relatedBookSlug: "deep-work",
+      "Zainab writes about reading with purpose, and about the small actions books can lead us to.",
+    category: "Purpose",
+    tags: ["Purpose", "Climate", "Reflection"],
+    publishedLabel: "Apr 18, 2025",
+    readingTime: "6 min read",
     featured: true,
     cover: "reader",
     sections: [
       {
         paragraphs: [
-          "My evenings used to disappear in fragments. I would open a book, answer one message, remember something else, and return to the page without remembering what I had just read. I called it tiredness. Deep Work made me wonder whether it was also a habit of divided attention.",
-          "So I tried one modest experiment: one quiet hour after dinner, with the phone in another room and a notebook beside the book. The rule was not to finish a chapter. The rule was to stay.",
-        ],
-      },
-      {
-        heading: "The first difficult ten minutes",
-        paragraphs: [
-          "The beginning was less peaceful than I expected. My mind kept offering exits—check one notification, refill the tea, look up a reference. I began writing those impulses in the margin instead of following them.",
-          "After a few evenings, the restlessness stopped feeling like an instruction. It became something I could notice and let pass.",
+          "There is a particular kind of dread that comes from being young and reading the news. I would see a photo of a glacier retreating or read about a deadly heat wave, then close the app and go about my day. The story disappeared from my screen. It stayed in my head.",
+          "I tried to do the things I could name: eat less meat, skip a flight, walk where I could. But every new headline felt like water rising, and I was standing still.",
         ],
         pullQuote:
-          "A protected hour did not make me faster. It made me available to the idea in front of me.",
+          "Every new headline felt like water rising, and I was standing still.",
       },
       {
-        heading: "Attention needs a place to land",
+        heading: "The novel that made me stop scrolling",
         paragraphs: [
-          "The deepest change was not productivity. It was the quality of reflection. When I stayed with a chapter long enough, I could disagree with it carefully instead of reacting quickly. I could connect it to my own routines and bring a real question to the circle.",
-          "I still have distracted evenings. But now I know that focus is not a mood I wait for. It is a place I prepare, enter, and practice returning to.",
+          "Someone in my reading circle suggested The Ministry for the Future by Kim Stanley Robinson. I had almost skipped it. It was long, and I was tired. But I opened it before our first session and found myself in a fictional heat wave in India, reading about people trying to make it through the night.",
+          "Then the novel widened its lens. It followed an institution created to represent future generations and moved between people trying to change how governments, banks, and communities respond. I kept coming back to one question: who gets a say in decisions whose consequences may outlive us?",
+        ],
+        pullQuote: "It was not an escape. It was a mirror.",
+      },
+      {
+        heading: "What changed for me",
+        paragraphs: [
+          "I doubt the book would have stayed with me in the same way if I had read it alone. One person brought up the chapters about money. Someone else kept going back to what the opening said about who can afford to escape the heat. Each came away with a different question, and each gave the rest of us a reason to look again.",
+          "I started keeping one question beside my notes: what could I find out this week? Sometimes the answer was as simple as asking who was already working on something in my neighbourhood. The news still felt heavy, but I had a way to keep thinking after I closed the screen.",
         ],
       },
     ],
   },
   {
     isMock: true,
-    slug: "boredom-is-not-the-enemy",
-    title: "Boredom Is Not the Enemy",
+    slug: "3-things-book-clubs-taught-me-about-listening",
+    title: "3 Things Book Clubs Taught Me About Listening",
     subtitle:
-      "Leaving a few pauses unfilled gave my attention room to become stronger.",
+      "Sitting with people who read the same pages differently taught me to listen before I answer.",
     excerpt:
-      "When every pause is filled, attention never gets the chance to become strong. I tried leaving a few pauses alone.",
-    author: "Nahom B.",
+      "Sitting in a circle with strangers who've read the same words is a quiet kind of magic. Here's what I learned.",
+    author: "Zainab Moussa",
     authorNote:
-      "Nahom explores how books can reshape ordinary choices around time, technology, and attention.",
-    category: "Personal Growth",
-    tags: ["Digital Discipline", "Habits", "Focus"],
-    publishedLabel: "May 15",
-    readingTime: "3 min read",
-    relatedBook: "Deep Work",
-    relatedBookSlug: "deep-work",
-    featured: false,
-    cover: "notebook",
-    sections: [
-      {
-        paragraphs: [
-          "I used to treat boredom as a small emergency. A slow queue, a quiet ride, even the few minutes before a meeting became reasons to reach for my phone.",
-          "Deep Work challenged that reflex. If the mind is trained to expect novelty every few seconds, asking it to stay with a difficult page becomes much harder.",
-        ],
-      },
-      {
-        heading: "A week of unfilled pauses",
-        paragraphs: [
-          "For one week, I left the shortest pauses alone. No dramatic detox—just the walk to lunch, the first ten minutes of a bus ride, and the moment after finishing a task.",
-          "The pauses felt awkward before they felt spacious. Then ideas from the reading began returning on their own. A question from the circle would resurface without being forced.",
-        ],
-        pullQuote:
-          "Boredom became less like an empty room and more like a doorway back to my own attention.",
-      },
-      {
-        heading: "What I kept",
-        paragraphs: [
-          "I did not stop using my phone, and I did not become perfectly focused. I simply stopped giving every quiet second away.",
-          "That small boundary made reading easier to enter and discussion easier to remember. The mind had somewhere to continue the conversation.",
-        ],
-      },
-    ],
-  },
-  {
-    isMock: true,
-    slug: "a-smaller-phone-a-larger-attention-span",
-    title: "A Smaller Phone, a Larger Attention Span",
-    subtitle:
-      "Simplifying my digital space helped me see which tools were quietly setting my priorities.",
-    excerpt:
-      "A week of simpler digital choices helped me see which tools served my goals and which ones quietly set them.",
-    author: "Mekdes A.",
-    authorNote:
-      "Mekdes writes about intentional technology, learning, and building habits that leave room for thought.",
-    category: "Reader Story",
-    tags: ["Technology", "Attention", "Everyday Practice"],
-    publishedLabel: "May 12",
-    readingTime: "5 min read",
-    relatedBook: "Deep Work",
-    relatedBookSlug: "deep-work",
+      "Zainab writes about reading with purpose, and about the small actions books can lead us to.",
+    category: "Growth",
+    tags: ["Listening", "Community", "Growth"],
+    publishedLabel: "Apr 10, 2025",
+    readingTime: "7 min read",
     featured: false,
     cover: "voices",
     sections: [
       {
         paragraphs: [
-          "My phone was not only a tool I used. It was also an environment I entered dozens of times a day. Every icon suggested what deserved my attention next.",
-          "While reading Deep Work, I decided to make that environment quieter. I removed the loudest shortcuts from the home screen and kept only the tools I could explain in one sentence.",
+          "I joined my first reading circle expecting to talk about a book. I did not expect to learn so much about listening.",
         ],
       },
       {
-        heading: "Designing for the pause",
+        heading: "1. The same page can mean different things",
         paragraphs: [
-          "The biggest difference came from adding a little friction. Social apps were still available, but reaching them required a deliberate search. That brief pause gave me a chance to ask whether I had chosen the action or merely repeated it.",
-          "I used some of those recovered moments to read two pages, write a question, or simply finish the thought I was already having.",
+          "Someone would quote a line I had skimmed past, and suddenly it meant something new. Listening to how others read showed me what I had missed.",
         ],
-        pullQuote:
-          "The goal was not a smaller life with technology. It was a larger life around it.",
       },
       {
-        heading: "A more intentional default",
+        heading: "2. Silence is part of the conversation",
         paragraphs: [
-          "After a week, I restored a few tools and left others hidden. The useful lesson was not that every app is harmful. It was that every default deserves examination.",
-          "My attention span did not transform overnight, but reading stopped competing with a screen designed to win every idle second. That was enough to keep practicing.",
+          "The best moments often came after a pause. When nobody rushed to fill the quiet, people said the things they had really been thinking.",
+        ],
+        pullQuote: "A good circle gives every thought enough room to arrive.",
+      },
+      {
+        heading: "3. Listening is not waiting to talk",
+        paragraphs: [
+          "I used to prepare my answer while others spoke. Now I try to ask one question about what they said before sharing my own view. The discussions got deeper, and so did the friendships.",
         ],
       },
     ],
+  },
+  {
+    isMock: true,
+    slug: "we-read-about-hunger-then-we-started-a-drive",
+    title: "We Read About Hunger. Then We Started a Drive.",
+    subtitle:
+      "How one reading group moved from discussing a book to doing something about it.",
+    excerpt:
+      "What happens when a book group decides to stop just talking and start doing? Our story from page to action.",
+    author: "Zainab Moussa",
+    authorNote:
+      "Zainab writes about reading with purpose, and about the small actions books can lead us to.",
+    category: "Social Impact",
+    tags: ["Social Impact", "Community", "Action"],
+    publishedLabel: "Mar 10, 2025",
+    readingTime: "9 min read",
+    featured: false,
+    cover: "notebook",
+    sections: [
+      {
+        paragraphs: [
+          'Our circle spent a month reading about hunger. Each week the discussion got more personal, until someone asked the question we had all been avoiding: "So what are we going to do?"',
+        ],
+      },
+      {
+        heading: "From discussion to a plan",
+        paragraphs: [
+          "We started small. Each member brought one thing to the next meeting, and we agreed on where it would go.",
+          "Planning together used the same skills the circle had built: listening, sharing tasks, and following through.",
+        ],
+        pullQuote:
+          "The book gave us the question. The circle gave us the courage to answer it.",
+      },
+      {
+        heading: "What we learned",
+        paragraphs: [
+          "The drive was modest, but it changed how we read. Now, when a book raises a hard question, we ask what part of it we can carry into the week.",
+        ],
+      },
+    ],
+  },
+];
+
+/**
+ * SAMPLE reading circles for designing the Current Cycle page. Like the sample
+ * testimonials, they only show in development; the live site lists real circles
+ * (`isMock: false`) only. Leaders, descriptions, rules and numbers are placeholders.
+ */
+export const readingCircles: readonly ReadingCircle[] = [
+  {
+    isMock: true,
+    id: "sample-politics",
+    name: "Politics and society circle",
+    genre: "Politics",
+    ledBy: "team",
+    leader: "Anbabi team",
+    bookTitle: "Why Nations Fail",
+    bookSubtitle: "The Origins of Power, Prosperity, and Poverty",
+    bookAuthor: "Daron Acemoglu & James A. Robinson",
+    status: "running",
+    totalWeeks: 6,
+    currentWeek: 2,
+    members: 16,
+    rhythmLabel: "Saturdays · online",
+    tagline: "Why do some countries grow rich while others stay poor?",
+    about:
+      "Two economists argue that nations rise or fall because of their institutions, not their geography or culture. The circle tests the argument against our own history and this week's news.",
+    rules: [
+      "Read the week's chapters before the meetup.",
+      "Challenge ideas, never people.",
+      "Bring an example from history or the news.",
+    ],
+    expectations: [
+      "Check in once a week in My reading.",
+      "Share one reflection or question each week.",
+      "Join the closing debate if you can.",
+    ],
+    coverTone: "paper",
+    coverImage: {
+      src: "/assets/books/why-nations-fail.jpg",
+      alt: "Why Nations Fail by Daron Acemoglu and James A. Robinson book cover",
+    },
+  },
+  {
+    isMock: true,
+    id: "sample-fiction",
+    name: "Fiction circle",
+    genre: "Fiction",
+    ledBy: "team",
+    leader: "Anbabi team",
+    bookTitle: "Things Fall Apart",
+    bookAuthor: "Chinua Achebe",
+    status: "running",
+    totalWeeks: 5,
+    currentWeek: 2,
+    members: 14,
+    rhythmLabel: "Saturdays · online",
+    tagline: "Stories that make us look at home differently.",
+    about:
+      "Okonkwo's story follows a proud man and a community facing sudden change. The circle reads it slowly, asking what tradition, pride and change mean in our own lives.",
+    rules: [
+      "Read the week's chapters before the meetup.",
+      "Respect every view; disagree with ideas, not people.",
+      "No spoilers beyond the current week.",
+    ],
+    expectations: [
+      "Check in once a week in My reading.",
+      "Share at least one reflection or question each week.",
+      "Join the closing session if you can.",
+    ],
+    coverTone: "orange",
+  },
+  {
+    isMock: true,
+    id: "sample-self-growth",
+    name: "Self-growth circle",
+    genre: "Self-growth",
+    ledBy: "reader",
+    leader: "Circle leader",
+    bookTitle: "Atomic Habits",
+    bookAuthor: "James Clear",
+    status: "running",
+    totalWeeks: 5,
+    currentWeek: 3,
+    members: 9,
+    rhythmLabel: "Wednesdays · online",
+    tagline: "Small habits, read together, practised together.",
+    about:
+      "A practical book about how tiny changes add up. Each week the circle picks one idea, tries it for seven days, and reports back honestly.",
+    rules: [
+      "Try one idea from the week's reading.",
+      "Be honest about what worked and what did not.",
+      "Keep the chat focused on the book and the practice.",
+    ],
+    expectations: [
+      "Weekly check-in with a one-line update.",
+      "Encourage at least one other member each week.",
+    ],
+    coverTone: "charcoal",
+  },
+  {
+    isMock: true,
+    id: "sample-amharic",
+    name: "Amharic literature circle",
+    genre: "Amharic",
+    ledBy: "team",
+    leader: "Anbabi team",
+    bookTitle: "Fikir Eske Mekabir",
+    bookAuthor: "Haddis Alemayehu",
+    status: "running",
+    totalWeeks: 6,
+    currentWeek: 1,
+    members: 18,
+    rhythmLabel: "Sundays · in person",
+    tagline: "Reading our classics in our own language.",
+    about:
+      "A beloved Amharic classic about love, class and society. The circle reads it in Amharic and discusses in Amharic or English, whichever feels natural.",
+    rules: [
+      "Bring your own copy of the book.",
+      "Discussions can be in Amharic or English.",
+      "Listen fully before you respond.",
+    ],
+    expectations: [
+      "Attend at least four of the six meetups.",
+      "Check in weekly in My reading.",
+    ],
+    coverTone: "paper",
+  },
+  {
+    isMock: true,
+    id: "sample-history",
+    name: "History circle",
+    genre: "History",
+    ledBy: "reader",
+    leader: "Circle leader",
+    bookTitle: "Sapiens",
+    bookAuthor: "Yuval Noah Harari",
+    status: "starting",
+    totalWeeks: 6,
+    members: 6,
+    spotsLeft: 9,
+    startLabel: "Starts 15 Dec",
+    rhythmLabel: "Fridays · online",
+    tagline: "Big questions about where we come from.",
+    about:
+      "A sweeping story of humankind. The circle reads it critically: what does it explain well, and where would we push back?",
+    rules: [
+      "Read critically and question the book's claims.",
+      "Back up strong opinions with the text.",
+      "Keep discussions kind.",
+    ],
+    expectations: [
+      "Check in every week.",
+      "Bring one question to each meetup.",
+    ],
+    coverTone: "charcoal",
+  },
+  {
+    isMock: true,
+    id: "sample-science",
+    name: "Science circle",
+    genre: "Science",
+    ledBy: "team",
+    leader: "Anbabi team",
+    bookTitle: "A Short History of Nearly Everything",
+    bookAuthor: "Bill Bryson",
+    status: "starting",
+    totalWeeks: 8,
+    members: 4,
+    spotsLeft: 11,
+    startLabel: "Starts 5 Jan",
+    rhythmLabel: "Tuesdays · online",
+    tagline: "Curiosity first. No science degree needed.",
+    about:
+      "A funny, curious tour of how we know what we know about the universe. Perfect for readers who loved science once and want to fall for it again.",
+    rules: [
+      "Every question is welcome, however simple.",
+      "Share sources when you add a fact.",
+      "Stay on the week's chapters.",
+    ],
+    expectations: [
+      "Weekly check-in in My reading.",
+      "Share one surprising fact each week.",
+    ],
+    coverTone: "orange",
+  },
+];
+
+/**
+ * SAMPLE testimonials (placeholder people and quotes) for designing the home page section.
+ * The section only shows them in development; on the live site it stays hidden until real,
+ * permissioned quotes are added here with `isMock: false`.
+ */
+export const testimonials: readonly Testimonial[] = [
+  {
+    isMock: true,
+    id: "sample-1",
+    quote:
+      "I used to start books and never finish them. Reading with the circle gave me a rhythm, and people waiting to hear what I thought.",
+    name: "Sample Reader",
+    role: "Circle member",
+  },
+  {
+    isMock: true,
+    id: "sample-2",
+    quote:
+      "The weekly discussions changed how I read. I now underline questions, not just quotes.",
+    name: "Sample Reader",
+    role: "Circle member",
+  },
+  {
+    isMock: true,
+    id: "sample-3",
+    quote:
+      "I came for one book and stayed for the people. Every cycle brings someone new to learn from.",
+    name: "Sample Reader",
+    role: "Circle member",
+  },
+  {
+    isMock: true,
+    id: "sample-4",
+    quote:
+      "Writing a reflection for the blog was the first time I shared my thoughts publicly. The feedback was kind and honest.",
+    name: "Sample Reader",
+    role: "Blog writer",
+  },
+  {
+    isMock: true,
+    id: "sample-5",
+    quote:
+      "The closing sessions are my favourite. Hearing how one book changed ten different people is something else.",
+    name: "Sample Reader",
+    role: "Circle member",
+  },
+  {
+    isMock: true,
+    id: "sample-6",
+    quote:
+      "A calm, welcoming space. Nobody makes you feel behind if you missed a chapter.",
+    name: "Sample Reader",
+    role: "First-time reader",
+  },
+  {
+    isMock: true,
+    id: "sample-7",
+    quote:
+      "The workshops helped me plan my reading time around university. Small habits, big difference.",
+    name: "Sample Reader",
+    role: "Workshop participant",
+  },
+  {
+    isMock: true,
+    id: "sample-8",
+    quote:
+      "I found books I would never have picked up on my own, and friends to talk about them with.",
+    name: "Sample Reader",
+    role: "Circle member",
   },
 ];
 
@@ -746,3 +1140,162 @@ export const communityGuidelinesPolicy: PolicyPageContent = {
   closingBody:
     "Bring curiosity, discipline, sincerity, and care. The goal is not to sound impressive; it is to read deeply enough that the book changes the quality of our questions.",
 };
+
+/**
+ * SAMPLE shop offer for designing the promo banner. Development only: the
+ * discount, price and end date are placeholders until the team sets a real one.
+ */
+export const shopPromo: ShopPromo = {
+  isMock: true,
+  itemId: "reflection-journal",
+  eyebrow: "Readers' offer · Anbabi shop",
+  title: "Keep every reflection in one place.",
+  titleHighlight: "reflection",
+  description:
+    "The Reflection Journal follows the reading cycle week by week, with prompt pages and a closing spread for your final thoughts.",
+  priceLabel: "360 ETB",
+  originalPriceLabel: "450 ETB",
+  discountLabel: "20%",
+  endsLabel: "Ends 31 Dec",
+  endsAt: "2026-12-31T23:59:59+03:00",
+  savingLabel: "Save 90 ETB",
+  code: "READER20",
+  productNote: "A5 · 120 pages",
+  perks: ["Weekly prompt pages", "Pickup at meetups", "Use your reader points"],
+};
+
+export const shopItems: readonly ShopItem[] = [
+  {
+    isMock: true,
+    id: "reflection-journal",
+    name: "Reflection Journal",
+    category: "Stationery",
+    priceLabel: "450 ETB",
+    description:
+      "A lined notebook shaped around the reading cycle, with space for weekly notes, prompts, and the reflection you bring to the closing session.",
+    details: [
+      "A5, 120 pages",
+      "Weekly prompt pages",
+      "Cycle-closing reflection spread",
+    ],
+    icon: "notebook",
+  },
+  {
+    isMock: true,
+    id: "bookmark-set",
+    name: "Circle Bookmark Set",
+    category: "Reading tools",
+    priceLabel: "150 ETB",
+    description:
+      "Three sturdy bookmarks carrying the Read & Revive / አንባቢ mark, one for the current book and two for the next ones on your shelf.",
+    details: [
+      "Set of three",
+      "Thick matte card",
+      "Orange, cream, and ink designs",
+    ],
+    icon: "bookmark",
+  },
+  {
+    isMock: true,
+    id: "reading-tote",
+    name: "Reading Tote",
+    category: "Carry",
+    priceLabel: "600 ETB",
+    description:
+      "A canvas tote big enough for two books, a journal, and a pen, so the current read can come with you.",
+    details: ["Heavy cotton canvas", "Inner pocket", "Printed tagline"],
+    icon: "bookStack",
+  },
+  {
+    isMock: true,
+    id: "cycle-book-copy",
+    name: "Current Cycle Book",
+    category: "Books",
+    priceLabel: "Ask for price",
+    description:
+      "A copy of the book the circle is reading now, for readers who want to join the cycle without hunting for an edition.",
+    details: [
+      "Edition confirmed on order",
+      "Limited copies",
+      "Pairs with the cycle timeline",
+    ],
+    icon: "openBook",
+  },
+];
+
+export const shopOrderSteps: readonly ShopOrderStep[] = [
+  {
+    title: "Choose",
+    description: "Pick the items you want from the shelf below.",
+  },
+  {
+    title: "Message",
+    description: "Send the item names to the team on Telegram.",
+  },
+  {
+    title: "Confirm",
+    description: "Agree on payment and pickup or delivery details together.",
+  },
+];
+export const learnGuides: readonly LearnGuide[] = [
+  {
+    isMock: true,
+    id: "reading-deeply",
+    title: "How to read deeply",
+    category: "Reading",
+    readingTime: "4 min read",
+    description:
+      "Slow down enough for a book to change your questions, not just fill your time.",
+    steps: [
+      "Set a fixed time and a phone-free place for each session.",
+      "Read the cycle's weekly target in two or three sittings.",
+      "Underline one sentence per sitting that you want to argue with.",
+    ],
+    icon: "openBook",
+  },
+  {
+    isMock: true,
+    id: "taking-notes",
+    title: "Notes that you will reuse",
+    category: "Notes",
+    readingTime: "3 min read",
+    description:
+      "Short, honest notes make discussions easier and reflections faster to write.",
+    steps: [
+      "Write the page number and one line in your own words.",
+      "Add a question, not just a summary.",
+      "Review your notes before each discussion.",
+    ],
+    icon: "notebook",
+  },
+  {
+    isMock: true,
+    id: "joining-discussion",
+    title: "Joining a discussion well",
+    category: "Discussion",
+    readingTime: "3 min read",
+    description:
+      "Good discussion is generous listening plus one clear contribution.",
+    steps: [
+      "Answer the weekly prompt before reading other replies.",
+      "Respond to a specific idea, not to a person.",
+      "Ask one follow-up question that keeps the thread moving.",
+    ],
+    icon: "discussion",
+  },
+  {
+    isMock: true,
+    id: "writing-reflection",
+    title: "Writing your reflection",
+    category: "Writing",
+    readingTime: "5 min read",
+    description:
+      "Turn what you read and discussed into a short piece other readers can learn from.",
+    steps: [
+      "Start from one idea that changed how you act or think.",
+      "Show a moment from your own life where it applied.",
+      "End with the question you are still carrying.",
+    ],
+    icon: "lightBulb",
+  },
+];

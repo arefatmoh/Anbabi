@@ -52,7 +52,7 @@ export function PolicyPage({ content }: { content: PolicyPageContent }) {
 
       <Section className="bg-cream">
         <Container className="grid gap-8 lg:grid-cols-[0.28fr_0.72fr]">
-          <aside className="lg:sticky lg:top-28 lg:self-start">
+          <aside className="lg:sticky lg:top-24 lg:self-start">
             <PaperPanel surface="paper" className="p-5">
               <p className="text-brand-orange-deep text-xs font-extrabold tracking-[0.14em] uppercase">
                 On this page
