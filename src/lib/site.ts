@@ -33,14 +33,13 @@ export const primaryNavigation = [
 export type SocialNetwork = "telegram" | "facebook" | "instagram" | "tiktok" | "youtube";
 
 /**
- * Official social profiles. Only Telegram is confirmed so far; an empty href
- * hides that icon on the live site until its URL is added here.
+ * Official social profiles. An empty href hides that icon on the live site.
  */
 export const socialLinks: readonly { network: SocialNetwork; label: string; href: string }[] = [
   { network: "telegram", label: "Telegram", href: "https://t.me/ReadRevive" },
-  { network: "facebook", label: "Facebook", href: "" },
-  { network: "instagram", label: "Instagram", href: "" },
-  { network: "tiktok", label: "TikTok", href: "" },
+  { network: "facebook", label: "Facebook", href: "https://www.facebook.com/anbabi.official" },
+  { network: "instagram", label: "Instagram", href: "https://www.instagram.com/anbabi.offical?dmpr=MTBrNzkwZGFwdHh4aA==" },
+  { network: "tiktok", label: "TikTok", href: "https://vm.tiktok.com/ZS9aLBxh1knDv-VeYwp/" },
   { network: "youtube", label: "YouTube", href: "" },
 ];
 
