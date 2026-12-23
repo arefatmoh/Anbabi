@@ -1,8 +1,11 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
+import { assets } from "@/lib/assets";
 import { contentConfig, contentRequest } from "@/lib/content/supabase";
 import { signOut, saveContent } from "./actions";
 import { AdminSignIn } from "./sign-in";
+import { CycleEditor, type CycleBook, type CycleFields } from "./cycle-editor";
 import { editorToken } from "./session";
 
 export const metadata: Metadata = {
@@ -26,8 +29,6 @@ const publicPages = {
   learn: "/learn",
 } as const;
 const setup = {
-  cycle:
-    "The website currently reads the cycle from the project’s content files. Publishing from here requires connecting the public cycle page to Supabase.",
   shop: "The storefront uses the Supabase catalog. Product editing here requires a form for categories, variants, prices, and stock.",
   learn:
     "The site currently reads courses and lessons from the project’s content files. A course editor requires a Supabase schema and a connection to the Learn pages.",
@@ -39,8 +40,12 @@ const notices: Record<string, string> = {
   save: "The entry could not be saved. Check that its slug is unique and try again.",
   published: "Published to the website.",
   draft: "Saved as a draft and hidden from public listings.",
+  "cycle-book":
+    "Publish the selected book in Books before publishing this cycle.",
+  "cycle-save":
+    "The cycle could not be saved. Check that the slug is unique. If another cycle is current, mark it Completed before publishing a new current cycle.",
 };
-type Entry = {
+type Entry = CycleFields & {
   id: string;
   slug: string;
   title: string;
@@ -88,19 +93,31 @@ export default async function AdminPage({
       ? (query.section as keyof typeof sections)
       : "books";
   const setupMessage =
-    section === "cycle" || section === "shop" || section === "learn"
-      ? setup[section]
-      : null;
+    section === "shop" || section === "learn" ? setup[section] : null;
   const token = await editorToken();
   let entries: Entry[] = [];
+  let cycleBooks: CycleBook[] = [];
   let failed = false;
   if (token && !setupMessage) {
-    const table = section === "blog" ? "blog_posts" : section;
+    const table =
+      section === "blog"
+        ? "blog_posts"
+        : section === "cycle"
+          ? "reading_cycles"
+          : section;
     try {
-      entries = await contentRequest<Entry[]>(
-        `/rest/v1/${table}?select=*&order=updated_at.desc`,
-        token,
-      );
+      [entries, cycleBooks] = await Promise.all([
+        contentRequest<Entry[]>(
+          `/rest/v1/${table}?select=*&order=updated_at.desc`,
+          token,
+        ),
+        section === "cycle"
+          ? contentRequest<CycleBook[]>(
+              "/rest/v1/books?select=id,title,author,status,is_mock,approved_for_production&order=title,slug",
+              token,
+            )
+          : Promise.resolve([]),
+      ]);
     } catch {
       failed = true;
     }
@@ -123,6 +140,14 @@ export default async function AdminPage({
   });
   const resultsQuery = `${search ? `&q=${encodeURIComponent(search)}` : ""}${status ? `&status=${status}` : ""}`;
   const missingEntry = typeof query.id === "string" && !entry;
+  const published = entries.filter(isPublished).length;
+  const current =
+    section === "cycle" &&
+    entries.find(
+      (item) =>
+        isPublished(item) &&
+        (item.status === "active" || item.status === "closing"),
+    );
   const notice =
     typeof query.notice === "string" && Object.hasOwn(notices, query.notice)
       ? notices[query.notice]
@@ -131,23 +156,28 @@ export default async function AdminPage({
   if (configured && !token) return <AdminSignIn notice={notice} />;
 
   return (
-    <main id="main-content" className="bg-cream min-h-screen px-5 py-8 sm:px-8">
-      <div className="mx-auto max-w-7xl">
+    <main
+      id="main-content"
+      className="bg-cream min-h-screen px-4 py-5 sm:px-7 sm:py-8"
+    >
+      <div className="mx-auto max-w-[93rem]">
         <header className="border-ink/15 mb-6 flex flex-wrap items-center justify-between gap-4 border-b pb-5">
           <div>
             <Link
               href="/"
-              className="text-brand-orange-deep text-sm font-bold underline"
+              className="text-brand-orange-deep text-sm font-bold underline underline-offset-4"
             >
               Anbabi website
             </Link>
-            <h1 className="font-display mt-2 text-4xl sm:text-5xl">
+            <h1 className="font-display mt-2 text-3xl sm:text-4xl">
               Anbabi Editorial
             </h1>
           </div>
           {token && (
             <form action={signOut}>
-              <button className="min-h-11 underline">Sign out</button>
+              <button className="border-ink/15 bg-paper hover:bg-peach min-h-11 rounded-full border px-5 text-sm font-bold">
+                Sign out
+              </button>
             </form>
           )}
         </header>
@@ -170,25 +200,46 @@ export default async function AdminPage({
             </p>
           </section>
         ) : (
-          <div className="grid gap-6 lg:grid-cols-[13rem_minmax(0,1fr)]">
+          <div className="grid gap-5 lg:grid-cols-[15rem_minmax(0,1fr)]">
             <nav
               aria-label="Content sections"
-              className="border-ink/15 bg-paper flex flex-wrap content-start gap-1 self-start rounded-2xl border p-2 lg:sticky lg:top-6 lg:grid"
+              className="bg-ink flex flex-wrap content-start gap-1 self-start rounded-2xl p-3 text-white lg:sticky lg:top-6 lg:grid lg:p-4"
             >
+              <div className="mb-3 hidden items-center gap-3 border-b border-white/15 px-3 pb-4 lg:flex">
+                <Image
+                  src={assets.brand.markInverse}
+                  alt=""
+                  width={34}
+                  height={34}
+                  className="size-9 object-contain"
+                />
+                <span className="font-display text-2xl">Workspace</span>
+              </div>
               {Object.entries(sections).map(([key, label]) => (
                 <Link
                   key={key}
                   href={`/admin?section=${key}`}
                   aria-current={section === key ? "page" : undefined}
-                  className="hover:bg-cream aria-[current=page]:bg-peach flex min-h-11 items-center rounded-xl px-4 py-2 text-sm font-bold"
+                  className="aria-[current=page]:bg-peach aria-[current=page]:text-ink flex min-h-11 items-center rounded-xl px-4 py-2 text-sm font-bold hover:bg-white/10"
                 >
                   {label}
                 </Link>
               ))}
             </nav>
             <div className="min-w-0">
-              <div className="border-ink/15 mb-5 flex flex-wrap items-center justify-between gap-3 border-b pb-4">
-                <h2 className="font-display text-4xl">{sections[section]}</h2>
+              <div className="bg-peach mb-5 flex flex-wrap items-center justify-between gap-4 rounded-2xl p-5 sm:p-7">
+                <div>
+                  <h2 className="font-display text-4xl sm:text-5xl">
+                    {sections[section]}
+                  </h2>
+                  {section === "cycle" && !failed && (
+                    <p className="text-ink/75 mt-2">
+                      {current
+                        ? `Current on the website · ${current.title}`
+                        : "Choose a published book and set its cycle to Current."}
+                    </p>
+                  )}
+                </div>
                 <Link
                   href={publicPages[section]}
                   className="text-brand-orange-deep text-sm font-bold underline underline-offset-4"
@@ -196,6 +247,36 @@ export default async function AdminPage({
                   View on website
                 </Link>
               </div>
+              {!setupMessage && !failed && (
+                <dl className="mb-5 grid grid-cols-3 gap-2 sm:gap-4">
+                  {[
+                    ["Total entries", entries.length, ""],
+                    ["Published", published, "&status=published"],
+                    [
+                      "Unpublished",
+                      entries.length - published,
+                      "&status=draft",
+                    ],
+                  ].map(([label, count, filter]) => (
+                    <div
+                      key={label}
+                      className="border-ink/10 bg-paper rounded-xl border shadow-sm"
+                    >
+                      <Link
+                        href={`/admin?section=${section}${filter}`}
+                        className="hover:bg-peach/30 block rounded-xl p-3 sm:p-5"
+                      >
+                        <dt className="text-ink/70 text-xs font-bold sm:text-sm">
+                          {label}
+                        </dt>
+                        <dd className="font-display mt-1 text-3xl tabular-nums sm:text-4xl">
+                          {count}
+                        </dd>
+                      </Link>
+                    </div>
+                  ))}
+                </dl>
+              )}
               {setupMessage ? (
                 <section className="border-ink/15 bg-paper rounded-2xl border p-6">
                   <h3 className="font-display text-2xl">Editing setup</h3>
@@ -296,6 +377,8 @@ export default async function AdminPage({
                       This entry is no longer available. Select another entry or
                       create a new one.
                     </p>
+                  ) : section === "cycle" ? (
+                    <CycleEditor entry={entry} books={cycleBooks} />
                   ) : (
                     <form
                       key={`${section}-${entry?.id ?? "new"}`}

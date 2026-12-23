@@ -47,7 +47,7 @@ export type ScheduleStep = {
 };
 
 export type ReadingCycle = {
-  isMock: true;
+  isMock: boolean;
   slug: string;
   status: CycleStatus;
   statusLabel: string;

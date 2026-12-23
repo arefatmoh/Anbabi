@@ -46,6 +46,89 @@ export async function signOut() {
   redirect("/admin");
 }
 
+export async function saveCycle(data: FormData) {
+  const token = await editorToken();
+  if (!token) redirect("/admin?notice=signin");
+
+  const id = value(data, "id");
+  const bookId = value(data, "book_id");
+  const slug = value(data, "slug");
+  const title = value(data, "title");
+  const description = value(data, "short_description");
+  const intent = value(data, "intent");
+  const status = intent === "draft" ? "draft" : value(data, "status");
+  const publish = intent === "publish";
+  const uuid = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i;
+  const back = `/admin?section=cycle${uuid.test(id) ? `&id=${id}` : ""}`;
+  if (
+    (id && !uuid.test(id)) ||
+    !uuid.test(bookId) ||
+    !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) ||
+    slug.length > 120 ||
+    !title ||
+    title.length > 180 ||
+    !description ||
+    description.length > 4000 ||
+    (!publish && intent !== "draft") ||
+    !["draft", "upcoming", "active", "closing", "completed"].includes(status) ||
+    (publish && status === "draft")
+  )
+    redirect(back + "&notice=invalid");
+
+  if (publish) {
+    const [book] = await contentRequest<{ id: string }[]>(
+      `/rest/v1/books?select=id&id=eq.${bookId}&status=in.(recommended,current,upcoming,completed)&approved_for_production=eq.true&is_mock=eq.false`,
+      token,
+    ).catch(() => []);
+    if (!book) redirect(back + "&notice=cycle-book");
+  }
+  let savedId: string;
+  try {
+    const [saved] = await contentRequest<{ id: string }[]>(
+      `/rest/v1/reading_cycles${id ? `?id=eq.${id}` : ""}`,
+      token,
+      {
+        method: id ? "PATCH" : "POST",
+        headers: { Prefer: "return=representation" },
+        body: JSON.stringify({
+          book_id: bookId,
+          title,
+          slug,
+          short_description: description,
+          date_label: value(data, "date_label").slice(0, 180) || null,
+          duration_label: value(data, "duration_label").slice(0, 180) || null,
+          target_label: value(data, "target_label").slice(0, 180) || null,
+          why_selected: value(data, "why_selected").slice(0, 4000) || null,
+          prompts: value(data, "prompts")
+            .slice(0, 6000)
+            .split(/\r?\n/)
+            .map((line) => line.trim())
+            .filter(Boolean),
+          status,
+          status_label: {
+            active: "Currently reading",
+            closing: "Closing soon",
+            upcoming: "Upcoming",
+            completed: "Completed",
+            draft: "Draft",
+          }[status],
+          featured: publish && (status === "active" || status === "closing"),
+          approved_for_production: publish,
+          ...(publish || !id ? { is_mock: false } : {}),
+        }),
+      },
+    );
+    if (!saved) throw new Error("No cycle was saved.");
+    savedId = saved.id;
+  } catch {
+    redirect(back + "&notice=cycle-save");
+  }
+  revalidatePath("/", "layout");
+  redirect(
+    `/admin?section=cycle&id=${savedId}&notice=${publish ? "published" : "draft"}`,
+  );
+}
+
 export async function saveContent(data: FormData) {
   const token = await editorToken();
   if (!token) redirect("/admin?notice=signin");
