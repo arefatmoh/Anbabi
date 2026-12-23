@@ -25,7 +25,7 @@ import { upcomingBooks } from "@/lib/upcoming-books";
 
 /** Confirmed by the project owner for public display (Nov 2026). Update here as the circle grows. */
 export const homeImpactStats: readonly HomeImpactStat[] = [
-  { value: 300, suffix: "+", label: "members" },
+  { value: 550, suffix: "+", label: "members" },
   { value: 13, suffix: "+", label: "training & workshops" },
   { value: 7, suffix: "+", label: "books read" },
   { value: 200, suffix: "+", label: "daily blog readers" },
