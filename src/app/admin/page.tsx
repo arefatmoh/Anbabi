@@ -3,7 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { assets } from "@/lib/assets";
 import { contentConfig, contentRequest } from "@/lib/content/supabase";
-import { signOut, saveContent } from "./actions";
+import { changeBookArchive, signOut, saveContent } from "./actions";
 import { AdminSignIn } from "./sign-in";
 import { CycleEditor, type CycleBook, type CycleFields } from "./cycle-editor";
 import { editorToken } from "./session";
@@ -40,6 +40,12 @@ const notices: Record<string, string> = {
   save: "The entry could not be saved. Check that its slug is unique and try again.",
   published: "Published to the website.",
   draft: "Saved as a draft and hidden from public listings.",
+  "book-archived": "Book archived. Find it again with the Archived filter.",
+  "book-restored": "Book restored as a draft. Publish it when it’s ready.",
+  "book-archive-error":
+    "The book’s archive status could not be changed. Refresh and try again.",
+  "book-in-use":
+    "This book is linked to a published reading cycle. Change the book on that cycle or save the cycle as a draft before archiving this book.",
   "cycle-book":
     "Publish the selected book in Books before publishing this cycle.",
   "cycle-save":
@@ -126,21 +132,34 @@ export default async function AdminPage({
   const search =
     typeof query.q === "string" ? query.q.trim().slice(0, 120) : "";
   const status =
-    query.status === "draft" || query.status === "published"
+    query.status === "draft" ||
+    query.status === "published" ||
+    (section === "books" && query.status === "archived")
       ? query.status
       : "";
   const visibleEntries = entries.filter((item) => {
+    if (
+      section === "books" &&
+      (item.status === "archived") !== (status === "archived")
+    )
+      return false;
     const matchesSearch = `${item.title} ${item.slug}`
       .toLowerCase()
       .includes(search.toLowerCase());
     return (
       matchesSearch &&
-      (!status || isPublished(item) === (status === "published"))
+      (!status ||
+        status === "archived" ||
+        isPublished(item) === (status === "published"))
     );
   });
   const resultsQuery = `${search ? `&q=${encodeURIComponent(search)}` : ""}${status ? `&status=${status}` : ""}`;
   const missingEntry = typeof query.id === "string" && !entry;
   const published = entries.filter(isPublished).length;
+  const archived =
+    section === "books"
+      ? entries.filter((item) => item.status === "archived").length
+      : 0;
   const current =
     section === "cycle" &&
     entries.find(
@@ -248,15 +267,28 @@ export default async function AdminPage({
                 </Link>
               </div>
               {!setupMessage && !failed && (
-                <dl className="mb-5 grid grid-cols-3 gap-2 sm:gap-4">
+                <dl
+                  className={
+                    section === "books"
+                      ? "mb-5 grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-4"
+                      : "mb-5 grid grid-cols-3 gap-2 sm:gap-4"
+                  }
+                >
                   {[
-                    ["Total entries", entries.length, ""],
+                    [
+                      section === "books" ? "Active library" : "Total entries",
+                      entries.length - archived,
+                      "",
+                    ],
                     ["Published", published, "&status=published"],
                     [
                       "Unpublished",
-                      entries.length - published,
+                      entries.length - published - archived,
                       "&status=draft",
                     ],
+                    ...(section === "books"
+                      ? [["Archived", archived, "&status=archived"]]
+                      : []),
                   ].map(([label, count, filter]) => (
                     <div
                       key={label}
@@ -320,9 +352,16 @@ export default async function AdminPage({
                           defaultValue={status}
                           className={field}
                         >
-                          <option value="">All entries</option>
+                          <option value="">
+                            {section === "books"
+                              ? "Active library"
+                              : "All entries"}
+                          </option>
                           <option value="draft">Unpublished</option>
                           <option value="published">Published</option>
+                          {section === "books" && (
+                            <option value="archived">Archived</option>
+                          )}
                         </select>
                       </label>
                       <div className="flex items-center gap-3">
@@ -379,6 +418,25 @@ export default async function AdminPage({
                     </p>
                   ) : section === "cycle" ? (
                     <CycleEditor entry={entry} books={cycleBooks} />
+                  ) : section === "books" && entry?.status === "archived" ? (
+                    <form
+                      action={changeBookArchive}
+                      className="border-ink/15 bg-paper grid gap-4 rounded-xl border p-5"
+                    >
+                      <input type="hidden" name="id" value={entry.id} />
+                      <h3 className="font-display text-3xl">{entry.title}</h3>
+                      <p className="text-ink/75">
+                        This book is archived. Restore it to edit its details or
+                        publish it again.
+                      </p>
+                      <button
+                        name="intent"
+                        value="restore"
+                        className={`${button} justify-self-start`}
+                      >
+                        Restore as draft
+                      </button>
+                    </form>
                   ) : (
                     <form
                       key={`${section}-${entry?.id ?? "new"}`}
@@ -507,6 +565,17 @@ export default async function AdminPage({
                         >
                           Publish
                         </button>
+                        {section === "books" && entry && (
+                          <button
+                            formAction={changeBookArchive}
+                            formNoValidate
+                            name="intent"
+                            value="archive"
+                            className="border-ink/20 hover:bg-cream min-h-11 rounded-lg border px-4 text-sm font-bold"
+                          >
+                            Archive book
+                          </button>
+                        )}
                       </div>
                     </form>
                   )}

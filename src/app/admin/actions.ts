@@ -46,6 +46,56 @@ export async function signOut() {
   redirect("/admin");
 }
 
+export async function changeBookArchive(data: FormData) {
+  const token = await editorToken();
+  if (!token) redirect("/admin?notice=signin");
+
+  const id = value(data, "id");
+  const intent = value(data, "intent");
+  if (
+    !/^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(id) ||
+    (intent !== "archive" && intent !== "restore")
+  )
+    redirect("/admin?section=books&notice=invalid");
+
+  const archive = intent === "archive";
+  const entryPath = `/admin?section=books&id=${id}`;
+  let linked = false;
+  try {
+    if (archive) {
+      const cycles = await contentRequest<{ id: string }[]>(
+        `/rest/v1/reading_cycles?select=id&book_id=eq.${id}&approved_for_production=eq.true&is_mock=eq.false&status=in.(upcoming,active,closing,completed)&limit=1`,
+        token,
+      );
+      linked = cycles.length > 0;
+    }
+    if (!linked) {
+      const [updated] = await contentRequest<{ id: string }[]>(
+        `/rest/v1/books?id=eq.${id}&status=${archive ? "neq" : "eq"}.archived`,
+        token,
+        {
+          method: "PATCH",
+          headers: { Prefer: "return=representation" },
+          body: JSON.stringify({
+            status: archive ? "archived" : "draft",
+            approved_for_production: false,
+          }),
+        },
+      );
+      if (!updated) throw new Error("The book status changed.");
+    }
+  } catch {
+    redirect(entryPath + "&notice=book-archive-error");
+  }
+  if (linked) redirect(entryPath + "&notice=book-in-use");
+  revalidatePath("/", "layout");
+  redirect(
+    archive
+      ? "/admin?section=books&notice=book-archived"
+      : entryPath + "&notice=book-restored",
+  );
+}
+
 export async function saveCycle(data: FormData) {
   const token = await editorToken();
   if (!token) redirect("/admin?notice=signin");
@@ -237,7 +287,7 @@ export async function saveContent(data: FormData) {
         payload.published_at = existing.published_at;
     }
     const rows = await contentRequest<{ id: string; published_at?: string }[]>(
-      `/rest/v1/${table}${id ? `?id=eq.${encodeURIComponent(id)}` : ""}`,
+      `/rest/v1/${table}${id ? `?id=eq.${encodeURIComponent(id)}${section === "books" ? "&status=neq.archived" : ""}` : ""}`,
       token,
       {
         method: id ? "PATCH" : "POST",
