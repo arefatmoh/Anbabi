@@ -35,6 +35,7 @@ function StoryImage({ voice, sizes }: { voice: MockVoice; sizes: string }) {
     <div className="bg-cream relative aspect-[3/2] overflow-hidden rounded-2xl">
       <Image
         src={voice.photo?.src ?? covers[voice.cover]}
+        unoptimized={voice.photo?.src?.startsWith("https://")}
         alt={voice.photo?.alt ?? ""}
         fill
         sizes={sizes}

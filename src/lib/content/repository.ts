@@ -1,3 +1,8 @@
+import {
+  publishedBooks,
+  publishedPrograms,
+  publishedVoices,
+} from "@/lib/content/published";
 import { learnCatalog, type Resource } from "@/lib/content/learn-catalog";
 import type {
   Announcement,
@@ -112,11 +117,11 @@ export type BookDetailContent = {
 export async function getHomeContent(): Promise<HomeContent> {
   return {
     currentCycle: mockCurrentCycle,
-    featuredVoices: mockVoices.slice(0, 3),
+    featuredVoices: (await getVoices()).slice(0, 3),
     journey: readingJourney,
     // Figures confirmed by the project owner for public use (Nov 2026).
     impactStats: homeImpactStats,
-    programs: homePrograms,
+    programs: (await publishedPrograms()) ?? homePrograms,
     // Sample quotes appear only in development; the live site shows real (isMock: false) ones only.
     testimonials:
       process.env.NODE_ENV === "development"
@@ -128,7 +133,7 @@ export async function getHomeContent(): Promise<HomeContent> {
 export async function getCurrentCycleContent(): Promise<CurrentCycleContent> {
   return {
     currentCycle: mockCurrentCycle,
-    relatedVoices: mockVoices.filter(
+    relatedVoices: (await getVoices()).filter(
       (voice) => voice.relatedBookSlug === mockCurrentCycle.book.slug,
     ),
   };
@@ -152,42 +157,43 @@ export async function getCycleSlugs(): Promise<readonly string[]> {
 }
 
 export async function getVoices(): Promise<readonly MockVoice[]> {
-  return mockVoices;
+  return (await publishedVoices()) ?? mockVoices;
 }
 
 export async function getVoiceBySlug(slug: string): Promise<MockVoice | null> {
-  return mockVoices.find((voice) => voice.slug === slug) ?? null;
+  return (await getVoices()).find((voice) => voice.slug === slug) ?? null;
 }
 
 export async function getVoiceSlugs(): Promise<readonly string[]> {
-  return mockVoices.map((voice) => voice.slug);
+  return (await getVoices()).map((voice) => voice.slug);
 }
 
 export async function getBooksContent(): Promise<BooksContent> {
   return {
-    books: mockBooks,
+    books: await getBooks(),
     currentBook: mockCurrentCycle.book,
     currentCycle: mockCurrentCycle,
-    voices: mockVoices,
+    voices: await getVoices(),
   };
 }
 
 export async function getBooks(): Promise<readonly MockBook[]> {
-  return mockBooks;
+  return (await publishedBooks()) ?? mockBooks;
 }
 
 export async function getBookBySlug(slug: string): Promise<MockBook | null> {
-  return mockBooks.find((book) => book.slug === slug) ?? null;
+  return (await getBooks()).find((book) => book.slug === slug) ?? null;
 }
 
 export async function getBookSlugs(): Promise<readonly string[]> {
-  return mockBooks.map((book) => book.slug);
+  return (await getBooks()).map((book) => book.slug);
 }
 
 export async function getBookDetailContent(
   slug: string,
 ): Promise<BookDetailContent | null> {
-  const book = mockBooks.find((item) => item.slug === slug);
+  const books = await getBooks();
+  const book = books.find((item) => item.slug === slug);
   if (!book) return null;
 
   return {
@@ -195,10 +201,10 @@ export async function getBookDetailContent(
     currentCycle: mockCurrentCycle,
     relatedCycle:
       mockCurrentCycle.book.slug === book.slug ? mockCurrentCycle : null,
-    relatedVoices: mockVoices.filter(
+    relatedVoices: (await getVoices()).filter(
       (voice) => voice.relatedBookSlug === book.slug,
     ),
-    recommendations: mockBooks.filter((item) => item.slug !== book.slug),
+    recommendations: books.filter((item) => item.slug !== book.slug),
   };
 }
 
@@ -231,7 +237,7 @@ export async function getContactContent(): Promise<ContactContent> {
 
 /** Rotating top-bar news, derived from the newest published content. */
 export async function getAnnouncements(): Promise<readonly Announcement[]> {
-  const latestVoice = mockVoices[0];
+  const latestVoice = (await getVoices())[0];
   const openPrograms = homePrograms.filter(
     (program) => program.status === "open",
   );
@@ -290,9 +296,9 @@ export type AppContent = {
 export async function getAppContent(): Promise<AppContent> {
   return {
     currentCycle: mockCurrentCycle,
-    voices: mockVoices,
-    books: mockBooks,
-    programs: homePrograms,
+    voices: await getVoices(),
+    books: await getBooks(),
+    programs: (await publishedPrograms()) ?? homePrograms,
     announcements: await getAnnouncements(),
   };
 }
@@ -303,7 +309,10 @@ export type ProgramsContent = {
 };
 
 export async function getProgramsContent(): Promise<ProgramsContent> {
-  return { programs: homePrograms, currentCycle: mockCurrentCycle };
+  return {
+    programs: (await publishedPrograms()) ?? homePrograms,
+    currentCycle: mockCurrentCycle,
+  };
 }
 
 export async function getLearnContent() {

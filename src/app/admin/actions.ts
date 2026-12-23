@@ -1,0 +1,173 @@
+"use server";
+
+import { cookies } from "next/headers";
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { contentRequest } from "@/lib/content/supabase";
+import { editorToken, sessionCookie } from "./session";
+
+function value(data: FormData, name: string) {
+  return String(data.get(name) ?? "").trim();
+}
+
+export async function signIn(data: FormData) {
+  const jar = await cookies();
+  jar.set(sessionCookie, "", { path: "/admin", maxAge: 0 });
+  try {
+    const session = await contentRequest<{
+      access_token: string;
+      expires_in: number;
+    }>("/auth/v1/token?grant_type=password", undefined, {
+      method: "POST",
+      body: JSON.stringify({
+        email: value(data, "email"),
+        password: String(data.get("password") ?? ""),
+      }),
+    });
+    jar.set(sessionCookie, session.access_token, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
+      maxAge: session.expires_in,
+      path: "/admin",
+    });
+  } catch {
+    redirect("/admin?notice=signin");
+  }
+  if (!(await editorToken())) {
+    jar.set(sessionCookie, "", { path: "/admin", maxAge: 0 });
+    redirect("/admin?notice=role");
+  }
+  redirect("/admin");
+}
+
+export async function signOut() {
+  (await cookies()).set(sessionCookie, "", { path: "/admin", maxAge: 0 });
+  redirect("/admin");
+}
+
+export async function saveContent(data: FormData) {
+  const token = await editorToken();
+  if (!token) redirect("/admin?notice=signin");
+
+  const section = value(data, "section");
+  const table =
+    section === "books"
+      ? "books"
+      : section === "blog"
+        ? "blog_posts"
+        : section === "programs"
+          ? "programs"
+          : null;
+  if (!table) redirect("/admin");
+  const id = value(data, "id");
+  const slug = value(data, "slug");
+  const title = value(data, "title");
+  const description = value(data, "description");
+  const byline = value(data, "byline");
+  const body = value(data, "body");
+  const cover = value(data, "cover");
+  const publicLink = value(data, "link");
+  const publish = value(data, "intent") === "publish";
+  const returnTo = `/admin?section=${section}${id ? `&id=${encodeURIComponent(id)}` : ""}`;
+  const https = (input: string) => {
+    try {
+      return new URL(input).protocol === "https:";
+    } catch {
+      return false;
+    }
+  };
+  if (
+    !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) ||
+    slug.length > 120 ||
+    !title ||
+    title.length > 180 ||
+    !description ||
+    !byline ||
+    byline.length > 180 ||
+    description.length > 4000 ||
+    body.length > 60000 ||
+    (section === "blog" && !body) ||
+    (id && !/^[\da-f-]{36}$/i.test(id)) ||
+    (cover && !https(cover) && !/^\/assets\/[\w./-]+$/.test(cover)) ||
+    (publicLink && !https(publicLink))
+  ) {
+    redirect(returnTo + "&notice=invalid");
+  }
+  const common = {
+    slug,
+    title,
+    cover_url: cover || null,
+    cover_alt: cover ? title : null,
+    approved_for_production: publish,
+    ...(publish || !id ? { is_mock: false } : {}),
+  };
+  const payload =
+    section === "books"
+      ? {
+          ...common,
+          author: byline,
+          description,
+          category: value(data, "category") || "Books",
+          long_description: body || null,
+          status: publish ? "recommended" : "draft",
+        }
+      : section === "blog"
+        ? {
+            ...common,
+            author_display_name: byline,
+            excerpt: description,
+            body: [
+              {
+                paragraphs: body
+                  .split(/\n\s*\n/)
+                  .map((part) => part.trim())
+                  .filter(Boolean),
+              },
+            ],
+            status: publish ? "published" : "draft",
+            ...(publish ? { published_at: new Date().toISOString() } : {}),
+          }
+        : {
+            ...common,
+            program_type: byline,
+            description,
+            registration_link: publicLink || null,
+            status: publish ? (publicLink ? "open" : "upcoming") : "draft",
+          };
+  try {
+    if (id && section === "blog" && "body" in payload) {
+      const [existing] = await contentRequest<
+        { body: { paragraphs: string[] }[]; published_at: string | null }[]
+      >(`/rest/v1/blog_posts?id=eq.${id}&select=body,published_at`, token);
+      if (!existing) throw new Error("Entry no longer exists.");
+      if (
+        Array.isArray(existing.body) &&
+        existing.body
+          .flatMap((part) => part?.paragraphs ?? [])
+          .join("\n\n")
+          .trim() === body
+      ) {
+        payload.body = existing.body;
+      }
+      if (publish && existing.published_at)
+        payload.published_at = existing.published_at;
+    }
+    const rows = await contentRequest<{ id: string; published_at?: string }[]>(
+      `/rest/v1/${table}${id ? `?id=eq.${encodeURIComponent(id)}` : ""}`,
+      token,
+      {
+        method: id ? "PATCH" : "POST",
+        headers: { Prefer: "return=representation" },
+        body: JSON.stringify(payload),
+      },
+    );
+    if (!rows.length) throw new Error("No entry was saved.");
+  } catch {
+    redirect(returnTo + "&notice=save");
+  }
+  revalidatePath("/", "layout");
+  redirect(
+    `/admin?section=${section}&notice=${publish ? "published" : "draft"}`,
+  );
+}

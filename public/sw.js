@@ -4,7 +4,7 @@
  * - Build files, images and fonts: cache first (their URLs change when they change).
  * Uploaded books never pass through here; they live in IndexedDB.
  */
-const VERSION = "v1";
+const VERSION = "v2";
 const PAGES = `anbabi-pages-${VERSION}`;
 const STATIC = `anbabi-static-${VERSION}`;
 const MAX_PAGES = 40;
@@ -74,6 +74,8 @@ self.addEventListener("fetch", (event) => {
 
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
+  // Staff pages and drafts must never be stored in the offline cache.
+  if (url.pathname === "/admin" || url.pathname.startsWith("/admin/")) return;
   // Client-side navigation data is always fetched fresh; offline, Next.js falls back to a full page load.
   if (request.headers.get("RSC") || url.searchParams.has("_rsc")) return;
 
