@@ -20,6 +20,8 @@ type CycleRow = {
   why_selected: string | null;
   reader_fit: string[];
   prompts: string[];
+  image_url?: string | null;
+  image_alt?: string | null;
   books: { slug: string } | null;
   cycle_schedule: {
     id: string;
@@ -39,7 +41,7 @@ export const getPublishedCycles = cache(async () => {
   const [books, rows] = await Promise.all([
     publishedBooks(),
     contentRequest<CycleRow[]>(
-      "/rest/v1/reading_cycles?select=slug,title,status,status_label,featured,short_description,date_label,duration_label,target_label,why_selected,reader_fit,prompts,books(slug),cycle_schedule(id,label,title,reading_target,prompt,display_state,sort_order)&approved_for_production=eq.true&is_mock=eq.false&status=in.(upcoming,active,closing,completed)&cycle_schedule.is_mock=eq.false&order=updated_at.desc,slug",
+      "/rest/v1/reading_cycles?select=*,books(slug),cycle_schedule(id,label,title,reading_target,prompt,display_state,sort_order)&approved_for_production=eq.true&is_mock=eq.false&status=in.(upcoming,active,closing,completed)&cycle_schedule.is_mock=eq.false&order=updated_at.desc,slug",
     ),
   ]);
   const bySlug = new Map(books?.map((book) => [book.slug, book]));
@@ -63,6 +65,9 @@ export const getPublishedCycles = cache(async () => {
         readerFit: row.reader_fit,
         prompts: row.prompts,
         book,
+        image: row.image_url?.startsWith("https://")
+          ? { src: row.image_url, alt: row.image_alt ?? row.title }
+          : undefined,
         schedule: row.cycle_schedule
           .sort((a, b) => a.sort_order - b.sort_order)
           .map((step) => ({

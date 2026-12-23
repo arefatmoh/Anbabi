@@ -34,6 +34,12 @@ const setup = {
     "The site currently reads courses and lessons from the project’s content files. A course editor requires a Supabase schema and a connection to the Learn pages.",
 } as const;
 const notices: Record<string, string> = {
+  "cycle-image-invalid":
+    "Choose a JPG, PNG, or WebP image up to 4 MB, or enter an HTTPS image URL.",
+  "cycle-image-upload":
+    "The picture could not be uploaded. Try again or paste an HTTPS image URL.",
+  "cycle-image-setup":
+    "The cycle picture field is unavailable. Apply the reading cycle images migration in Supabase, then try again.",
   signin: "Sign in with your staff account to continue.",
   role: "This account needs an editor or administrator role.",
   invalid: "Check the required fields, URL slug, and links.",

@@ -56,6 +56,7 @@ export type ReadingCycle = {
   genre?: string;
   shortDescription: string;
   book: MockBook;
+  image?: BookCoverImage;
   dateLabel: string;
   durationLabel: string;
   targetLabel: string;

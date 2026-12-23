@@ -3,7 +3,7 @@
 import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { contentRequest } from "@/lib/content/supabase";
+import { contentConfig, contentRequest } from "@/lib/content/supabase";
 import { editorToken, sessionCookie } from "./session";
 
 function value(data: FormData, name: string) {
@@ -44,6 +44,28 @@ export async function signIn(data: FormData) {
 export async function signOut() {
   (await cookies()).set(sessionCookie, "", { path: "/admin", maxAge: 0 });
   redirect("/admin");
+}
+
+async function uploadCycleImage(file: File, token: string) {
+  const bytes = new Uint8Array(await file.slice(0, 12).arrayBuffer());
+  const matches = (offset: number, signature: number[]) =>
+    signature.every((byte, index) => bytes[offset + index] === byte);
+  const format = matches(0, [255, 216, 255])
+    ? { extension: "jpg", mime: "image/jpeg" }
+    : matches(0, [137, 80, 78, 71, 13, 10, 26, 10])
+      ? { extension: "png", mime: "image/png" }
+      : matches(0, [82, 73, 70, 70]) && matches(8, [87, 69, 66, 80])
+        ? { extension: "webp", mime: "image/webp" }
+        : null;
+  const config = contentConfig();
+  if (!format || file.size > 4 * 1024 * 1024 || !config) return null;
+  const path = `book-covers/cycles/${crypto.randomUUID()}.${format.extension}`;
+  await contentRequest(`/storage/v1/object/${path}`, token, {
+    method: "POST",
+    headers: { "Content-Type": format.mime },
+    body: file,
+  });
+  return `${config.url}/storage/v1/object/public/${path}`;
 }
 
 export async function changeBookArchive(data: FormData) {
@@ -108,6 +130,11 @@ export async function saveCycle(data: FormData) {
   const intent = value(data, "intent");
   const status = intent === "draft" ? "draft" : value(data, "status");
   const publish = intent === "publish";
+  const image = data.get("image_file");
+  const file = image instanceof File && image.size > 0 ? image : null;
+  const removeImage = value(data, "remove_image") === "yes";
+  let imageUrl = value(data, "image_url");
+  const imageAlt = value(data, "image_alt").slice(0, 250);
   const uuid = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i;
   const back = `/admin?section=cycle${uuid.test(id) ? `&id=${id}` : ""}`;
   if (
@@ -131,6 +158,33 @@ export async function saveCycle(data: FormData) {
       token,
     ).catch(() => []);
     if (!book) redirect(back + "&notice=cycle-book");
+  }
+  if (file || imageUrl || removeImage) {
+    try {
+      await contentRequest(
+        "/rest/v1/reading_cycles?select=image_url&limit=0",
+        token,
+      );
+    } catch {
+      redirect(back + "&notice=cycle-image-setup");
+    }
+  }
+  if (file) {
+    try {
+      imageUrl = (await uploadCycleImage(file, token)) ?? "";
+    } catch {
+      redirect(back + "&notice=cycle-image-upload");
+    }
+    if (!imageUrl) redirect(back + "&notice=cycle-image-invalid");
+  } else if (imageUrl && !removeImage) {
+    const valid =
+      URL.canParse(imageUrl) &&
+      (() => {
+        const url = new URL(imageUrl);
+        return url.protocol === "https:" && !url.username && !url.password;
+      })();
+    if (!valid || imageUrl.length > 2000)
+      redirect(back + "&notice=cycle-image-invalid");
   }
   let savedId: string;
   try {
@@ -164,6 +218,11 @@ export async function saveCycle(data: FormData) {
           }[status],
           featured: publish && (status === "active" || status === "closing"),
           approved_for_production: publish,
+          ...(removeImage && !file
+            ? { image_url: null, image_alt: null }
+            : imageUrl
+              ? { image_url: imageUrl, image_alt: imageAlt || null }
+              : {}),
           ...(publish || !id ? { is_mock: false } : {}),
         }),
       },

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { BookCoverImage } from "@/components/books/book-cover-image";
 import { saveCycle } from "./actions";
 
 export type CycleFields = {
@@ -9,6 +10,8 @@ export type CycleFields = {
   target_label?: string;
   why_selected?: string;
   prompts?: string[];
+  image_url?: string | null;
+  image_alt?: string | null;
 };
 
 export type CycleBook = {
@@ -113,6 +116,58 @@ export function CycleEditor({
           ))}
         </select>
       </label>
+      <fieldset className="border-ink/15 grid gap-3 rounded-xl border p-4">
+        <legend className="px-1 text-sm font-bold">Cycle picture</legend>
+        {entry?.image_url?.startsWith("https://") && (
+          <div className="bg-cream relative aspect-[2/3] w-24 overflow-hidden rounded-lg">
+            <BookCoverImage
+              src={entry.image_url}
+              alt={entry.image_alt ?? entry.title}
+              sizes="96px"
+              className="object-cover"
+            />
+          </div>
+        )}
+        <label>
+          Upload a picture
+          <input
+            name="image_file"
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            className={input}
+          />
+        </label>
+        <p className="text-ink/65 text-sm">
+          JPG, PNG, or WebP up to 4 MB. Without a cycle picture, the website
+          uses the book cover.
+        </p>
+        <label>
+          Or paste an image URL
+          <input
+            name="image_url"
+            type="url"
+            maxLength={2000}
+            defaultValue={entry?.image_url ?? ""}
+            placeholder="https://…"
+            className={input}
+          />
+        </label>
+        <label>
+          Image description for accessibility
+          <input
+            name="image_alt"
+            maxLength={250}
+            defaultValue={entry?.image_alt ?? ""}
+            className={input}
+          />
+        </label>
+        {entry?.image_url && (
+          <label className="flex items-center gap-2 text-sm">
+            <input name="remove_image" type="checkbox" value="yes" />
+            Remove the current picture
+          </label>
+        )}
+      </fieldset>
       <label>
         Introduction
         <textarea
