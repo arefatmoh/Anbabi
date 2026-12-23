@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { contentConfig, contentRequest } from "@/lib/content/supabase";
-import { signIn, signOut, saveContent } from "./actions";
+import { signOut, saveContent } from "./actions";
+import { AdminSignIn } from "./sign-in";
 import { editorToken } from "./session";
 
 export const metadata: Metadata = {
@@ -85,6 +86,9 @@ export default async function AdminPage({
     typeof query.notice === "string" && Object.hasOwn(notices, query.notice)
       ? notices[query.notice]
       : null;
+  const configured = Boolean(contentConfig());
+  if (configured && !token) return <AdminSignIn notice={notice} />;
+
   return (
     <main id="main-content" className="bg-cream min-h-screen px-5 py-8 sm:px-8">
       <div className="mx-auto max-w-6xl">
@@ -111,7 +115,7 @@ export default async function AdminPage({
             {notice}
           </p>
         )}
-        {!contentConfig() ? (
+        {!configured ? (
           <section
             className="border-ink/15 bg-paper max-w-xl rounded-xl border p-5"
             aria-labelledby="setup-heading"
@@ -124,34 +128,6 @@ export default async function AdminPage({
               content editing.
             </p>
           </section>
-        ) : !token ? (
-          <form
-            action={signIn}
-            className="border-ink/15 bg-paper grid max-w-md gap-4 rounded-xl border p-5"
-          >
-            <h2 className="font-display text-3xl">Staff sign-in</h2>
-            <label>
-              Email
-              <input
-                name="email"
-                type="email"
-                required
-                autoComplete="username"
-                className={field}
-              />
-            </label>
-            <label>
-              Password
-              <input
-                name="password"
-                type="password"
-                required
-                autoComplete="current-password"
-                className={field}
-              />
-            </label>
-            <button className={button}>Sign in</button>
-          </form>
         ) : (
           <>
             <nav
