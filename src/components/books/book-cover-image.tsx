@@ -18,7 +18,7 @@ export function BookCoverImage({ alt, fallback, ...imageProps }: BookCoverImageP
       {...imageProps}
       alt={alt}
       fill
-      unoptimized={imageProps.src.startsWith("https://covers.openlibrary.org/")}
+      unoptimized={imageProps.src.startsWith("https://")}
       onError={() => setFailedSource(imageProps.src)}
     />
   );

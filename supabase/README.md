@@ -77,3 +77,26 @@ authenticated profiles with an editor, admin, or super-admin role.
 Verify anon access to published products and variants. Check that a normal
 authenticated reader cannot write catalog rows and cannot read mock, draft,
 archived, or future-dated products or their variants.
+
+## Website content dashboard
+
+Open `/admin` after setting `NEXT_PUBLIC_SUPABASE_URL` and
+`NEXT_PUBLIC_SUPABASE_ANON_KEY` and applying the existing migrations. Create
+a staff user in Supabase Auth and assign that user's profile an editor, admin,
+or super-admin role through an authorized database administration account.
+Staff sign in with the email and password from Supabase Auth.
+
+If the project already has a manually created `Books` table, keep it and
+inspect its columns before running migrations. The dashboard reads and writes
+`public.books` with the columns defined in migration `001`. Copy existing
+book entries into that schema after reviewing the column mapping. For hosted
+setup, check migration history and use the dry-run command above first.
+
+Books, Blog, and Programs can be entered, edited, and published from the
+dashboard. A draft is hidden from public listings. Saving an existing
+published entry as a draft unpublishes it. Upload cover images to an approved
+public media bucket and paste their HTTPS URLs in the form.
+
+With Supabase configured, the public Books, Blog, and Programs pages show
+approved records from that project. Approve existing content in Supabase
+before switching a live site to the new catalog.

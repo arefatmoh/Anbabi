@@ -32,6 +32,7 @@ export function BlogCard({
         {voice.photo ? (
           <Image
             src={voice.photo.src}
+            unoptimized={voice.photo.src?.startsWith("https://")}
             alt={voice.photo.alt}
             fill
             sizes={featured ? "(min-width: 1024px) 34rem, 100vw" : "(min-width: 1024px) 24rem, (min-width: 768px) 50vw, 100vw"}

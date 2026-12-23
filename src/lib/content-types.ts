@@ -17,7 +17,7 @@ export type BookCoverImage = {
 };
 
 export type MockBook = {
-  isMock: true;
+  isMock: boolean;
   slug: string;
   title: string;
   author: string;
@@ -113,7 +113,7 @@ export type ArticleSection = {
 
 export type MockVoice = {
   section?: "youth" | "letters";
-  isMock: true;
+  isMock: boolean;
   slug: string;
   title: string;
   subtitle: string;

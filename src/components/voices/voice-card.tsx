@@ -1,4 +1,4 @@
-﻿import Image from "next/image";
+import Image from "next/image";
 import Link from "next/link";
 
 import { Chip } from "@/components/ui/chip";
@@ -38,6 +38,7 @@ export function VoiceCard({
         {voice.photo ? (
           <Image
             src={voice.photo.src}
+            unoptimized={voice.photo.src?.startsWith("https://")}
             alt={voice.photo.alt}
             fill
             sizes="(min-width: 768px) 40rem, 100vw"

@@ -170,6 +170,7 @@ export function ArticleDetailPage({
               >
                 <Image
                   src={article.photo?.src ?? coverAssets[article.cover]}
+                  unoptimized={article.photo?.src?.startsWith("https://")}
                   alt={article.photo?.alt ?? ""}
                   fill
                   sizes="(min-width: 820px) 760px, 100vw"
@@ -398,6 +399,7 @@ export function ArticleDetailPage({
                       <div className="bg-cream relative aspect-[4/3] w-24 shrink-0 overflow-hidden rounded-lg sm:w-32">
                         <Image
                           src={voice.photo?.src ?? coverAssets[voice.cover]}
+                          unoptimized={voice.photo?.src?.startsWith("https://")}
                           alt=""
                           fill
                           sizes="128px"

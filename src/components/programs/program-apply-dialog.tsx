@@ -126,6 +126,7 @@ export function ProgramApplyButton({
               <div className="program-dialog-poster relative mx-auto aspect-[3/4] w-40 overflow-hidden rounded-xl sm:mx-0">
                 <Image
                   src={program.poster.src}
+                  unoptimized={program.poster.src?.startsWith("https://")}
                   alt={program.poster.alt}
                   fill
                   sizes="10rem"
