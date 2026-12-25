@@ -175,6 +175,7 @@ export function BooksListingPage({
       ) : (
         <DecoratedCTASection
           accent="books"
+          arrowOnly
           eyebrow="One book. Shared questions. Deeper reading."
           title="Ready to read with the circle?"
           action={{

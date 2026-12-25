@@ -32,6 +32,8 @@ type DecoratedCTASectionProps = {
     | "policy";
   /** Keep only the two edge doodles: drops the corner book, the middle sparkle and the arrow by the button. */
   minimalDecor?: boolean;
+  /** Drop every background doodle and keep only the arrow by the button. */
+  arrowOnly?: boolean;
   className?: string;
   children?: ReactNode;
 };
@@ -61,6 +63,7 @@ export function DecoratedCTASection({
   tone = "orange",
   accent = "home",
   minimalDecor = false,
+  arrowOnly = false,
   className,
   children,
 }: DecoratedCTASectionProps) {
@@ -76,17 +79,19 @@ export function DecoratedCTASection({
         className,
       )}
     >
-      <DoodleDecoration
-        asset={primaryAccent}
-        width={260}
-        height={210}
-        mobileHidden
-        className={cn(
-          "absolute -top-10 right-[7%] hidden w-36 rotate-6 opacity-55 lg:block",
-          isCharcoal && "brightness-0 invert",
-        )}
-      />
-      {minimalDecor ? null : (
+      {arrowOnly ? null : (
+        <DoodleDecoration
+          asset={primaryAccent}
+          width={260}
+          height={210}
+          mobileHidden
+          className={cn(
+            "absolute -top-10 right-[7%] hidden w-36 rotate-6 opacity-55 lg:block",
+            isCharcoal && "brightness-0 invert",
+          )}
+        />
+      )}
+      {minimalDecor || arrowOnly ? null : (
         <>
           <DoodleDecoration
             asset={cornerAccent}
@@ -110,16 +115,18 @@ export function DecoratedCTASection({
           />
         </>
       )}
-      <DoodleDecoration
-        asset={edgeAccent}
-        width={360}
-        height={180}
-        mobileHidden
-        className={cn(
-          "absolute right-0 -bottom-10 hidden w-56 translate-x-10 rotate-[-5deg] opacity-25 xl:block",
-          isCharcoal && "brightness-0 invert",
-        )}
-      />
+      {arrowOnly ? null : (
+        <DoodleDecoration
+          asset={edgeAccent}
+          width={360}
+          height={180}
+          mobileHidden
+          className={cn(
+            "absolute right-0 -bottom-10 hidden w-56 translate-x-10 rotate-[-5deg] opacity-25 xl:block",
+            isCharcoal && "brightness-0 invert",
+          )}
+        />
+      )}
       <Container className="relative z-10 grid items-center gap-7 lg:grid-cols-[1fr_auto]">
         <div>
           <p
