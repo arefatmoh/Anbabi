@@ -224,6 +224,8 @@ export const mockCurrentCycle: ReadingCycle = {
   shortDescription:
     "ተለምዶውን የሚፈትሽ፣ አሉታዊ የአስተሳሰብ መዋቅርን የሚዋጋ፣ በኢትዮጵያዊነት ትርክት ውስጥ የሙስሊሞችን ውክልና የሚመረምር ድንቅ መጽሐፍ!",
   book: mockBooks[0],
+  // The day this cycle was entered in the dashboard; the poster gives no start date.
+  startDate: "2026-12-23",
   endDate: "2027-01-15",
   dateLabel: "Ends 15 Jan 2027 (ጥር 7)",
   durationLabel: "",

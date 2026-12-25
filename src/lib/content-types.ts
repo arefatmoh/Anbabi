@@ -68,6 +68,8 @@ export type ReadingCycle = {
   shortDescription: string;
   book: MockBook;
   image?: BookCoverImage;
+  /** First reading day (ISO date); the countdown line fills from here to `endDate`. */
+  startDate?: string;
   /** Last reading day (ISO date, e.g. "2027-01-15"); starts the live countdown. */
   endDate?: string;
   dateLabel: string;
