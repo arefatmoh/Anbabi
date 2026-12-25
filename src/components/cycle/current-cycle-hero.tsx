@@ -1,4 +1,7 @@
 ﻿import { BookCoverImage } from "@/components/books/book-cover-image";
+import { AuthorIntro } from "@/components/cycle/author-intro";
+import { BookContents } from "@/components/cycle/book-contents";
+import { CycleCountdown } from "@/components/cycle/cycle-countdown";
 import { ArrowIcon, LinkButton } from "@/components/ui/button";
 import type { ReadingCycle } from "@/lib/content-types";
 import { siteConfig } from "@/lib/site";
@@ -95,9 +98,14 @@ export function CurrentCycleHero({
           >
             {book.title}
           </h2>
-          <p className="text-ink/60 mt-2 text-sm font-medium">
-            by <span className="text-ink">{book.author}</span> · {cycle.title}
-          </p>
+          <div className="text-ink/60 mt-2 flex flex-wrap items-center gap-x-1.5 text-sm font-medium">
+            by{" "}
+            {book.authorProfile ? (
+              <AuthorIntro name={book.author} profile={book.authorProfile} />
+            ) : (
+              <span className="text-ink">{book.author}</span>
+            )}
+          </div>
           <p className="text-ink/72 mt-4 max-w-2xl text-[0.95rem] leading-7">{cycle.shortDescription}</p>
 
           {knownFacts.length > 0 ? (
@@ -105,11 +113,18 @@ export function CurrentCycleHero({
             {knownFacts.map((fact, index) => (
               <div key={fact.key} className={cn("px-4 py-3", index > 0 && "border-t border-black/10 sm:border-t-0 sm:border-l")}>
                 <dt className="text-ink/45 text-[0.65rem] font-bold tracking-[0.14em] uppercase">{fact.label}</dt>
-                <dd className="mt-1 text-sm font-semibold">{cycle[fact.key]}</dd>
+                <dd className="mt-1 flex flex-wrap items-center justify-between gap-x-3 text-sm font-semibold">
+                  <span>{cycle[fact.key]}</span>
+                  {fact.key === "targetLabel" && book.chapters?.length ? (
+                    <BookContents bookTitle={book.title} chapters={book.chapters} />
+                  ) : null}
+                </dd>
               </div>
             ))}
           </dl>
           ) : null}
+
+          {cycle.endDate ? <CycleCountdown startDate={cycle.startDate} endDate={cycle.endDate} /> : null}
 
           {progress.total > 0 ? (
             <div className="mt-5">

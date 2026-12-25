@@ -14,6 +14,8 @@ type CycleRow = {
   status_label: string | null;
   featured: boolean;
   short_description: string;
+  start_date: string | null;
+  end_date: string | null;
   date_label: string | null;
   duration_label: string | null;
   target_label: string | null;
@@ -58,6 +60,8 @@ export const getPublishedCycles = cache(async () => {
         status: row.status,
         statusLabel: row.status_label || row.status,
         shortDescription: row.short_description,
+        startDate: row.start_date ?? undefined,
+        endDate: row.end_date ?? undefined,
         dateLabel: row.date_label ?? "",
         durationLabel: row.duration_label ?? "",
         targetLabel: row.target_label ?? "",
