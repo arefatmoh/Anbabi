@@ -104,11 +104,7 @@ export function CurrentCycleHero({
               <AuthorIntro name={book.author} profile={book.authorProfile} />
             ) : (
               <span className="text-ink">{book.author}</span>
-            )}{" "}
-            <span>
-              <span className="hidden sm:inline">· </span>
-              {cycle.title}
-            </span>
+            )}
           </div>
           <p className="text-ink/72 mt-4 max-w-2xl text-[0.95rem] leading-7">{cycle.shortDescription}</p>
 
