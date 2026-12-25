@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 import { VolunteerPage } from "@/components/volunteer/volunteer-page";
-import { getOpenPositions, volunteerApplication } from "@/lib/volunteer";
+import { applicationFormUrl, getOpenPositions } from "@/lib/volunteer";
 
 export const metadata: Metadata = {
   title: "Volunteer with us",
@@ -17,7 +17,7 @@ export default function VolunteerRoute() {
   return (
     <VolunteerPage
       positions={getOpenPositions()}
-      application={volunteerApplication}
+      formUrl={applicationFormUrl}
     />
   );
 }
