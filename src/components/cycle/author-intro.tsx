@@ -3,24 +3,33 @@ import Image from "next/image";
 import { CycleDialog } from "@/components/cycle/cycle-dialog";
 import type { BookAuthorProfile } from "@/lib/content-types";
 
-/** The author's photo; clicking opens a short introduction. */
-export function AuthorIntro({ profile }: { profile: BookAuthorProfile }) {
+/** The author's photo and name; clicking opens a short introduction. */
+export function AuthorIntro({
+  name,
+  profile,
+}: {
+  name: string;
+  profile: BookAuthorProfile;
+}) {
   return (
     <CycleDialog
       label={profile.name}
-      className="focus-visible:outline-brand-orange hover:text-brand-orange-deep inline-flex min-h-12 cursor-pointer items-center gap-2 rounded-full pr-2 text-sm font-semibold underline-offset-4 transition-colors hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
+      className="focus-visible:outline-brand-orange text-ink hover:text-brand-orange-deep inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full pr-1 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
       trigger={
         <>
-          <span className="border-brand-orange relative size-10 shrink-0 overflow-hidden rounded-full border-2 sm:size-12">
+          <span className="border-brand-orange relative size-10 shrink-0 overflow-hidden rounded-full border-2">
             <Image
               src={profile.photo.src}
               alt=""
               fill
-              sizes="96px"
+              sizes="80px"
               className="origin-[50%_22%] scale-[1.35] object-cover object-top"
             />
           </span>
-          Meet the author
+          <span className="decoration-brand-orange underline decoration-2 underline-offset-4">
+            {name}
+          </span>
+          <span className="sr-only">Meet the author</span>
         </>
       }
     >

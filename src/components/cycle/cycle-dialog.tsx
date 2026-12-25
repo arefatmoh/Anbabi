@@ -34,7 +34,7 @@ export function CycleDialog({
       <dialog
         ref={dialogRef}
         aria-label={label}
-        className="circle-dialog"
+        className="circle-dialog font-normal"
         onClick={(event) => {
           // Clicking outside the card closes it.
           if (
