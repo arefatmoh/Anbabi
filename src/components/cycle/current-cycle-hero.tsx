@@ -1,4 +1,7 @@
 ﻿import { BookCoverImage } from "@/components/books/book-cover-image";
+import { AuthorIntro } from "@/components/cycle/author-intro";
+import { BookContents } from "@/components/cycle/book-contents";
+import { CycleCountdown } from "@/components/cycle/cycle-countdown";
 import { ArrowIcon, LinkButton } from "@/components/ui/button";
 import type { ReadingCycle } from "@/lib/content-types";
 import { siteConfig } from "@/lib/site";
@@ -98,6 +101,11 @@ export function CurrentCycleHero({
           <p className="text-ink/60 mt-2 text-sm font-medium">
             by <span className="text-ink">{book.author}</span> · {cycle.title}
           </p>
+          {book.authorProfile ? (
+            <div>
+              <AuthorIntro profile={book.authorProfile} />
+            </div>
+          ) : null}
           <p className="text-ink/72 mt-4 max-w-2xl text-[0.95rem] leading-7">{cycle.shortDescription}</p>
 
           {knownFacts.length > 0 ? (
@@ -110,6 +118,8 @@ export function CurrentCycleHero({
             ))}
           </dl>
           ) : null}
+
+          {cycle.endDate ? <CycleCountdown endDate={cycle.endDate} /> : null}
 
           {progress.total > 0 ? (
             <div className="mt-5">
@@ -138,6 +148,8 @@ export function CurrentCycleHero({
               ) : null}
             </div>
           ) : null}
+
+          {book.chapters?.length ? <BookContents chapters={book.chapters} open={!compact} /> : null}
 
           <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center">
             <LinkButton id="cycle-primary-cta" href={siteConfig.telegramUrl} external>

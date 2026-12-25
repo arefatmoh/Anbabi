@@ -224,6 +224,7 @@ export const mockCurrentCycle: ReadingCycle = {
   shortDescription:
     "ተለምዶውን የሚፈትሽ፣ አሉታዊ የአስተሳሰብ መዋቅርን የሚዋጋ፣ በኢትዮጵያዊነት ትርክት ውስጥ የሙስሊሞችን ውክልና የሚመረምር ድንቅ መጽሐፍ!",
   book: mockBooks[0],
+  endDate: "2027-01-15",
   dateLabel: "Ends 15 Jan 2027 (ጥር 7)",
   durationLabel: "",
   targetLabel: "Finish all 320 pages",

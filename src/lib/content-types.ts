@@ -16,6 +16,15 @@ export type BookCoverImage = {
   sourceLabel?: string;
 };
 
+export type BookAuthorProfile = {
+  name: string;
+  photo: { src: string; alt: string };
+  /** Short introduction, one entry per paragraph. */
+  bio: readonly string[];
+};
+
+export type BookChapter = { label: string; title: string };
+
 export type MockBook = {
   isMock: boolean;
   slug: string;
@@ -35,6 +44,8 @@ export type MockBook = {
   whyFeatured: string;
   readerFit: readonly string[];
   discussionPrompts: readonly string[];
+  authorProfile?: BookAuthorProfile;
+  chapters?: readonly BookChapter[];
 };
 
 export type ScheduleStep = {
@@ -57,6 +68,8 @@ export type ReadingCycle = {
   shortDescription: string;
   book: MockBook;
   image?: BookCoverImage;
+  /** Last reading day (ISO date, e.g. "2027-01-15"); starts the live countdown. */
+  endDate?: string;
   dateLabel: string;
   durationLabel: string;
   targetLabel: string;
