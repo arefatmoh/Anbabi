@@ -100,3 +100,33 @@ public media bucket and paste their HTTPS URLs in the form.
 With Supabase configured, the public Books, Blog, and Programs pages show
 approved records from that project. Approve existing content in Supabase
 before switching a live site to the new catalog.
+
+## Reader accounts
+
+Sign-up and log-in stay hidden until `NEXT_PUBLIC_READER_ACCOUNTS=on`. Before
+setting it:
+
+1. Apply migrations `002` and `005_reader_accounts.sql`. `005` stops with an
+   error if `002` is missing, because `002` prevents readers from making
+   themselves staff.
+2. In Supabase, open Authentication → URL Configuration. Set the Site URL to
+   `https://www.anbabi.org` and add `https://www.anbabi.org/account/confirm` to
+   the redirect addresses.
+3. In Authentication → Emails, connect an SMTP service. The built-in sender is
+   for testing only. Raise the hourly email limit to suit.
+4. Keep "Confirm email" on, and set the minimum password length to 8.
+5. Recommended: let links work on any device by replacing the link in two email
+   templates.
+   - Confirm signup:
+     `{{ .SiteURL }}/account/confirm?token_hash={{ .TokenHash }}&type=email`
+   - Reset password:
+     `{{ .SiteURL }}/account/confirm?token_hash={{ .TokenHash }}&type=recovery`
+
+   The default templates also work, but only when the link is opened in the
+   browser that asked for it.
+6. Set the three `NEXT_PUBLIC_` values in Vercel and redeploy.
+
+Progress lives in `reader_states`, one row per reader. Row policies let only its
+owner read it. Readers delete their account in Profile; staff accounts are
+refused there. The minimum age is `MIN_READER_AGE` in
+`src/lib/reader/account-config.ts`.

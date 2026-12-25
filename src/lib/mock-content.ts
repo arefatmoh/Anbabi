@@ -22,6 +22,7 @@ import type {
 } from "@/lib/content-types";
 import { readingCircleBooks } from "@/lib/reading-circle-books";
 import { upcomingBooks } from "@/lib/upcoming-books";
+import { MIN_READER_AGE } from "@/lib/reader/account-config";
 
 /** Confirmed by the project owner for public display (Nov 2026). Update here as the circle grows. */
 export const homeImpactStats: readonly HomeImpactStat[] = [
@@ -969,6 +970,22 @@ export const contactPrinciples: readonly ContactPrinciple[] = [
       "A focused message is easier to understand: who you are, what you are asking, and what book, page, or cycle it connects to.",
   },
 ];
+
+/** Shown on the privacy page only while reader accounts are switched on. */
+export const readerAccountPrivacySection: PolicyPageContent["sections"][number] = {
+  title: "Reader accounts",
+  body: [
+    `An account is optional and is for readers aged ${MIN_READER_AGE} or older. It keeps your reading progress safe and lets you continue on another device.`,
+    "Your saved progress is not shown to other readers. Passwords are stored in scrambled form by our database provider, so our team cannot read them. An email service delivers account emails, such as confirming your address.",
+    "You can delete your account at any time from Profile in My reading. This erases your account details and saved progress from our database.",
+  ],
+  bullets: [
+    "Your name and email address",
+    "Your check-ins, reading progress, points, and reading preferences",
+    "The titles of books you add yourself, but never the files, which stay on your device",
+    "Small cookies that keep you logged in, and nothing for advertising",
+  ],
+};
 
 export const privacyPolicy: PolicyPageContent = {
   isMock: true,

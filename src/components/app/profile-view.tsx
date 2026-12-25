@@ -3,9 +3,12 @@
 import Link from "next/link";
 import { useId } from "react";
 
+import { AccountSection } from "@/components/account/account-section";
 import { AppIcon } from "@/components/app/app-icons";
 import { PanelTitle } from "@/components/app/app-ui";
 import { InstallAppButton } from "@/components/pwa/install-app-button";
+import { readerAccountsEnabled } from "@/lib/reader/account-config";
+import { useHasSession } from "@/lib/reader/sync";
 import { siteConfig } from "@/lib/site";
 import { readerActions, totalPoints, useReaderState } from "@/lib/reader/store";
 import type { ReaderTheme, TextSize } from "@/lib/reader/store";
@@ -67,6 +70,7 @@ function ChoiceGroup<T extends string>({
 
 export function ProfileView() {
   const state = useReaderState();
+  const signedIn = useHasSession();
   const nameId = useId();
   const initial = state.profile.name.trim().charAt(0).toUpperCase() || "R";
 
@@ -81,7 +85,8 @@ export function ProfileView() {
   }
 
   function resetData() {
-    if (window.confirm("Clear your progress, points, and settings on this device? Uploaded books are kept. This cannot be undone.")) {
+    const where = signedIn ? "in your account and on this device" : "on this device";
+    if (window.confirm(`Clear your progress, points, and settings ${where}? Uploaded books are kept. This cannot be undone.`)) {
       readerActions.reset();
     }
   }
@@ -94,15 +99,17 @@ export function ProfileView() {
         </span>
         <div className="min-w-0">
           <h1 className="font-display truncate text-3xl leading-tight">{state.profile.name.trim() || "Reader"}</h1>
-          <p className="text-ink/60 text-sm">{totalPoints(state)} points · saved on this device</p>
+          <p className="text-ink/60 text-sm">{totalPoints(state)} points · saved {signedIn ? "to your account" : "on this device"}</p>
         </div>
       </header>
+
+      {readerAccountsEnabled ? <AccountSection /> : null}
 
       <section className="app-card grid gap-4 p-5 sm:p-6">
         <PanelTitle title="Your name" />
         <div className="grid gap-1.5">
           <label htmlFor={nameId} className="text-ink/70 text-sm">
-            Shown in your greeting. It never leaves this device.
+            {signedIn ? "Shown in your greeting. Only you can see it here." : "Shown in your greeting. It never leaves this device."}
           </label>
           <input
             id={nameId}
@@ -141,8 +148,9 @@ export function ProfileView() {
       <section className="app-card grid gap-3 p-5 sm:p-6">
         <PanelTitle title="App and data" />
         <p className="text-ink/70 text-sm leading-6">
-          Reader accounts are not open yet, so your progress is stored in this browser. Export it to keep a copy,
-          and join the circle on Telegram to take part in discussions.
+          {readerAccountsEnabled
+            ? "Books you upload stay on this device and are not sent to your account."
+            : "Reader accounts are not open yet, so your progress is stored in this browser. Export it to keep a copy, and join the circle on Telegram to take part in discussions."}
         </p>
         <div className="flex flex-wrap gap-2">
           <InstallAppButton className="bg-ink text-cream hover:bg-charcoal inline-flex min-h-11 items-center gap-2 rounded-full px-5 text-sm font-bold" />

@@ -10,6 +10,8 @@ import { LineIcon } from "@/components/ui/line-icon";
 import type { LineIconName } from "@/components/ui/line-icon";
 import type { ReadingCircle } from "@/lib/content-types";
 import { readerBenefits } from "@/lib/reader-perks";
+import { readerAccountsEnabled } from "@/lib/reader/account-config";
+import { useHasSession } from "@/lib/reader/sync";
 import { cn } from "@/lib/utils";
 
 const tabs = [
@@ -59,7 +61,7 @@ function FactColumn({
  * "Join" button for a circle. It opens the circle card: the real book cover
  * sitting on top of the card, the book's details, four key facts, the book /
  * rules / expectations in tabs, a log-in prompt, and the perks every reader
- * earns. Until reader accounts exist, log in and sign up open My reading.
+ * earns. While reader accounts are off, log in and sign up open My reading.
  */
 export function CircleJoinButton({
   circle,
@@ -73,6 +75,7 @@ export function CircleJoinButton({
   const titleId = useId();
   const tabsId = useId();
   const [tab, setTab] = useState<TabId>("about");
+  const signedIn = useHasSession();
 
   const running = circle.status === "running" && Boolean(circle.currentWeek);
   const progress = running
@@ -327,20 +330,22 @@ export function CircleJoinButton({
               </div>
 
               <Link
-                href="/app"
+                href={readerAccountsEnabled && !signedIn ? "/account/login" : "/app"}
                 className="bg-ink hover:bg-charcoal focus-visible:outline-brand-orange mt-4 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl text-base font-semibold text-white shadow-[5px_5px_0_var(--color-brand-orange)] transition-[background-color,transform,box-shadow] hover:-translate-y-0.5 hover:shadow-[7px_7px_0_var(--color-brand-orange)] focus-visible:outline-2 focus-visible:outline-offset-4"
               >
-                Log in to join <ArrowIcon />
+                {signedIn ? "Open my reading" : "Log in to join"} <ArrowIcon />
               </Link>
-              <p className="text-ink/60 mt-3 text-center text-sm">
-                New to Anbabi?{" "}
-                <Link
-                  href="/app"
-                  className="text-brand-orange-deep font-semibold underline underline-offset-4"
-                >
-                  Create a free account
-                </Link>
-              </p>
+              {signedIn ? null : (
+                <p className="text-ink/60 mt-3 text-center text-sm">
+                  New to Anbabi?{" "}
+                  <Link
+                    href={readerAccountsEnabled ? "/account/signup" : "/app"}
+                    className="text-brand-orange-deep font-semibold underline underline-offset-4"
+                  >
+                    Create a free account
+                  </Link>
+                </p>
+              )}
             </div>
 
             {/* Perks every reader earns, short and visual */}

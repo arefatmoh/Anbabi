@@ -9,6 +9,8 @@ import { BrandLogo } from "@/components/brand/brand-logo";
 import { TelegramAlertButton } from "@/components/layout/telegram-alert-button";
 import { TelegramJoinButton } from "@/components/layout/telegram-join-dialog";
 import { Container } from "@/components/ui/container";
+import { readerAccountsEnabled } from "@/lib/reader/account-config";
+import { useHasSession } from "@/lib/reader/sync";
 import { primaryNavigation } from "@/lib/site";
 import { cn } from "@/lib/utils";
 
@@ -35,6 +37,7 @@ function MenuIcon({ open }: { open: boolean }) {
 }
 
 function HeaderActions({ className, onNavigate }: { className?: string; onNavigate?: () => void }) {
+  const signedIn = useHasSession();
   return (
     <div className={cn("header-actions", className)}>
       <Link href="/app" onClick={onNavigate} className="header-action header-action-ink">
@@ -42,16 +45,29 @@ function HeaderActions({ className, onNavigate }: { className?: string; onNaviga
         <span className="xl:hidden">Open my reading space</span>
         <span className="hidden xl:inline">My reading</span>
       </Link>
-      <TelegramJoinButton
-        label="Log in"
-        onOpen={onNavigate}
-        className="header-action header-action-outline"
-      />
-      <TelegramJoinButton
-        label="Sign up"
-        onOpen={onNavigate}
-        className="header-action header-action-solid"
-      />
+      {signedIn ? null : readerAccountsEnabled ? (
+        <>
+          <Link href="/account/login" onClick={onNavigate} className="header-action header-action-outline">
+            Log in
+          </Link>
+          <Link href="/account/signup" onClick={onNavigate} className="header-action header-action-solid">
+            Sign up
+          </Link>
+        </>
+      ) : (
+        <>
+          <TelegramJoinButton
+            label="Log in"
+            onOpen={onNavigate}
+            className="header-action header-action-outline"
+          />
+          <TelegramJoinButton
+            label="Sign up"
+            onOpen={onNavigate}
+            className="header-action header-action-solid"
+          />
+        </>
+      )}
     </div>
   );
 }

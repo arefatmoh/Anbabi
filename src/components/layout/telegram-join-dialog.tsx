@@ -7,8 +7,8 @@ import { siteConfig } from "@/lib/site";
 import { cn } from "@/lib/utils";
 
 /**
- * Account actions open this dialog until reader accounts exist; membership
- * currently happens in the Telegram community.
+ * Account actions open this dialog while reader accounts are switched off;
+ * membership happens in the Telegram community.
  */
 export function TelegramJoinButton({
   label,

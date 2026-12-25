@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { AppShell } from "@/components/app/app-shell";
+import { ReaderSync } from "@/components/account/reader-sync";
 import { getAppContent } from "@/lib/content/repository";
 
 export const metadata: Metadata = {
@@ -22,6 +23,7 @@ export default async function ReaderAppLayout({
       cycleTitle={currentCycle.book.title}
       cycleStepIds={currentCycle.schedule.map((step) => step.id)}
     >
+      <ReaderSync />
       {children}
     </AppShell>
   );
