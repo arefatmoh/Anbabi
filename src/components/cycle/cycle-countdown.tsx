@@ -5,17 +5,16 @@ import { useSyncExternalStore } from "react";
 const DAY = 86_400;
 
 function subscribe(onTick: () => void) {
-  const timer = setInterval(onTick, 1000);
+  const timer = setInterval(onTick, 60_000);
   return () => clearInterval(timer);
 }
-const nowInSeconds = () => Math.floor(Date.now() / 1000);
+/** Whole minutes, in seconds: enough for the day to change on its own at midnight. */
+const nowInSeconds = () => Math.floor(Date.now() / 60_000) * 60;
 /** The server cannot know the visitor's "now", so the count starts in the browser. */
 const onServer = () => null;
 
-const pad = (value: number) => String(Math.floor(value)).padStart(2, "0");
-
 /**
- * Live time left to finish the book, with a line that fills from the first to
+ * Days left to finish the book, with a line that fills from the first to
  * the last reading day. The last day counts in full, Addis Ababa time.
  */
 export function CycleCountdown({
@@ -42,31 +41,20 @@ export function CycleCountdown({
 
   return (
     <div className="mt-5">
-      <div
-        role="timer"
-        className="flex items-baseline justify-between gap-3 text-sm"
-      >
+      <p role="timer" className="text-sm font-semibold">
         {left !== null && left < 0 ? (
-          <p className="font-semibold">The time for this book has ended.</p>
+          "The time for this book has ended."
+        ) : days === 0 ? (
+          "Last day to finish the book"
         ) : (
           <>
-            <p className="font-semibold">
-              <span className="text-brand-orange-deep font-bold tabular-nums">
-                {days ?? "–"} {days === 1 ? "day" : "days"}
-              </span>{" "}
-              left to finish the book
-            </p>
-            <p
-              aria-hidden="true"
-              className="text-ink/65 shrink-0 text-xs font-semibold tabular-nums"
-            >
-              {left === null
-                ? null
-                : `${pad((left % DAY) / 3600)}h ${pad((left % 3600) / 60)}m ${pad(left % 60)}s`}
-            </p>
+            <span className="text-brand-orange-deep font-bold tabular-nums">
+              {days ?? "–"} {days === 1 ? "day" : "days"}
+            </span>{" "}
+            left to finish the book
           </>
         )}
-      </div>
+      </p>
       {hasLine ? (
         <div
           className="mt-2 h-2 overflow-hidden rounded-full bg-black/[0.07]"
