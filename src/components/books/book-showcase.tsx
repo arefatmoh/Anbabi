@@ -25,6 +25,7 @@ const spineColors = {
 } as const;
 
 const bookSpines: Record<string, { background: string; color: string }> = {
+  "muslim-politics-in-ethiopia": { background: "#235f8f", color: "#ffffff" },
   "principles-of-state-and-government-in-islam": {
     background: "#7d6608",
     color: "#fffaf0",
@@ -59,6 +60,7 @@ const shelfOrder = [
   "eat-that-frog",
   "who-moved-my-cheese",
   "animal-farm",
+  "principles-of-state-and-government-in-islam",
   "the-courage-to-be-disliked",
   "the-psychology-of-money",
   "the-productive-muslim",

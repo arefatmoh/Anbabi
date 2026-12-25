@@ -11,6 +11,16 @@ const nextConfig: NextConfig = {
     serverActions: { bodySizeLimit: "5mb" },
   },
   poweredByHeader: false,
+  async redirects() {
+    return [
+      {
+        // Links shared during the previous cycle lead to the current one.
+        source: "/cycles/state-and-government-reading-circle",
+        destination: "/current-cycle",
+        permanent: false,
+      },
+    ];
+  },
   async headers() {
     return [
       {

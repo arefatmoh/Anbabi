@@ -71,18 +71,20 @@ export function DashboardView({
         {/* Continue reading */}
         <section className="app-card bg-charcoal text-cream relative overflow-hidden p-5 sm:p-7 lg:col-span-2" aria-labelledby="continue-title">
           <div className="flex gap-5 sm:gap-7">
-            <AppBookCover book={cycle.book} className="w-24 sm:w-32" />
+            <AppBookCover book={cycle.book} className="w-24 self-start sm:w-32" />
             <div className="min-w-0 flex-1">
               <p className="text-brand-orange text-xs font-bold tracking-[0.14em] uppercase">
-                {nextStep ? `Continue · ${nextStep.label}` : "Cycle complete"}
+                {nextStep ? `Continue · ${nextStep.label}` : steps.length > 0 ? "Cycle complete" : cycle.statusLabel}
               </p>
               <h3 id="continue-title" className="font-display mt-2 text-2xl leading-tight sm:text-3xl">
-                {nextStep ? nextStep.title : cycle.title}
+                {nextStep ? nextStep.title : steps.length > 0 ? cycle.title : cycle.book.title}
               </h3>
               <p className="text-cream/75 mt-2 text-sm leading-6">
                 {nextStep
                   ? `${cycle.book.title} · ${nextStep.readingTarget}`
-                  : "You checked in to every week. Bring your reflection to the closing session."}
+                  : steps.length > 0
+                    ? "You checked in to every week. Bring your reflection to the closing session."
+                    : [cycle.book.author, cycle.targetLabel, cycle.dateLabel].filter(Boolean).join(" · ")}
               </p>
               <div className="mt-5 flex flex-wrap gap-2">
                 {nextStep ? (
@@ -104,6 +106,7 @@ export function DashboardView({
               </div>
             </div>
           </div>
+          {steps.length > 0 ? (
           <div className="mt-6">
             <div className="text-cream/70 mb-2 flex justify-between text-xs font-semibold">
               <span>{cycle.title}</span>
@@ -113,6 +116,7 @@ export function DashboardView({
             </div>
             <ProgressBar value={steps.length ? done / steps.length : 0} className="bg-cream/15" />
           </div>
+          ) : null}
         </section>
 
         {/* Stats */}
@@ -122,7 +126,7 @@ export function DashboardView({
           <div className="mt-4 grid grid-cols-2 gap-3">
             <StatTile icon="star" value={totalPoints(state)} label="Points" />
             <StatTile icon="flame" value={readingStreak(state)} label="Day streak" />
-            <StatTile icon="cycle" value={`${done}/${steps.length}`} label="Weeks read" />
+            <StatTile icon="cycle" value={steps.length > 0 ? `${done}/${steps.length}` : "–"} label="Weeks read" />
             <StatTile icon="article" value={finishedArticles} label="Articles read" />
           </div>
           <p className="text-ink/55 mt-4 text-xs leading-5">
@@ -135,6 +139,11 @@ export function DashboardView({
         {/* Cycle plan */}
         <section className="app-card p-5 sm:p-6 lg:col-span-2">
           <PanelTitle title="This cycle's plan" action={{ label: "Full plan", href: "/app/cycle" }} />
+          {steps.length === 0 ? (
+            <p className="text-ink/70 mt-4 text-sm leading-6">
+              {"The weekly plan isn't set yet. Follow the reading in the Telegram group."}
+            </p>
+          ) : null}
           <ol className="mt-4 grid gap-2">
             {steps.map((step) => {
               const checked = Boolean(state.checkIns[step.id]);

@@ -7,7 +7,10 @@ import { VoiceCard } from "@/components/voices/voice-card";
 import { ArrowIcon, LinkButton } from "@/components/ui/button";
 import { Chip } from "@/components/ui/chip";
 import { Container } from "@/components/ui/container";
-import { DecorativeAsset, DoodleDecoration } from "@/components/ui/doodle-decoration";
+import {
+  DecorativeAsset,
+  DoodleDecoration,
+} from "@/components/ui/doodle-decoration";
 import { SectionDivider } from "@/components/ui/section-divider";
 import { NumberBadge } from "@/components/ui/number-badge";
 import { DecoratedCTASection } from "@/components/ui/decorated-cta-section";
@@ -102,7 +105,9 @@ export function BookDetailPage({
                       variant="secondary"
                       size="lg"
                     >
-                      View the Reading Plan
+                      {relatedCycle.schedule.length > 0
+                        ? "View the Reading Plan"
+                        : "View the Cycle"}
                     </LinkButton>
                   </>
                 ) : (
@@ -124,133 +129,145 @@ export function BookDetailPage({
         </Container>
       </Section>
 
-      <Section className="bg-cream">
-        <Container>
-          <div className="grid items-center gap-10 lg:grid-cols-[1.25fr_0.75fr]">
-            <div>
-              <p className="text-brand-orange-deep text-xs font-extrabold tracking-[0.14em] uppercase">
-                Why it belongs on the shelf
-              </p>
-              <h2 className="font-display mt-3 text-4xl leading-tight font-semibold tracking-tight sm:text-5xl">
-                A book becomes more useful when its ideas meet other minds.
-              </h2>
-              <p className="text-ink/75 mt-6 max-w-3xl text-lg leading-9">
-                {book.whyFeatured}
-              </p>
-            </div>
-            <div className="relative order-2 mx-auto w-full max-w-sm lg:order-1">
-              <Image
-                src={assets.books.pageTurn}
-                alt="An open book with a page turning"
-                width={246}
-                height={203}
-                className="mx-auto w-full"
-              />
-            </div>
-          </div>
-        </Container>
-      </Section>
-
-      <SectionDivider variant="openBook" className="bg-cream/45" />
-
-      <Section>
-        <Container>
-          <SectionHeader
-            eyebrow="Themes to carry"
-            title="Three paths into the book."
-            description="Use these themes as starting points, not final answers. Each one can open a different conversation."
-          />
-          <ol className="journey-line relative z-10 mt-12 grid gap-6 md:grid-cols-3">
-            {book.themes.map((theme, index) => (
-              <li
-                key={theme}
-                className="border-ink bg-cream rounded-[1.75rem] border-2 p-6 shadow-[4px_4px_0_#111]"
-              >
-                <NumberBadge
-                  value={index + 1}
-                  shape={index % 2 === 0 ? "sticker" : "dashed"}
-                  tilted={index % 2 === 1}
-                />
-                <h3 className="font-display mt-5 text-3xl font-semibold">
-                  {theme}
-                </h3>
-                <p className="text-ink/68 mt-3 leading-7">
-                  Follow where this idea appears, changes, and meets your own
-                  experience.
+      {book.whyFeatured ? (
+        <Section className="bg-cream">
+          <Container>
+            <div className="grid items-center gap-10 lg:grid-cols-[1.25fr_0.75fr]">
+              <div>
+                <p className="text-brand-orange-deep text-xs font-extrabold tracking-[0.14em] uppercase">
+                  Why it belongs on the shelf
                 </p>
-              </li>
-            ))}
-          </ol>
-        </Container>
-      </Section>
+                <h2 className="font-display mt-3 text-4xl leading-tight font-semibold tracking-tight sm:text-5xl">
+                  A book becomes more useful when its ideas meet other minds.
+                </h2>
+                <p className="text-ink/75 mt-6 max-w-3xl text-lg leading-9">
+                  {book.whyFeatured}
+                </p>
+              </div>
+              <div className="relative order-2 mx-auto w-full max-w-sm lg:order-1">
+                <Image
+                  src={assets.books.pageTurn}
+                  alt="An open book with a page turning"
+                  width={246}
+                  height={203}
+                  className="mx-auto w-full"
+                />
+              </div>
+            </div>
+          </Container>
+        </Section>
+      ) : null}
 
-      <Section className="bg-peach/55">
-        <Container className="grid gap-8 lg:grid-cols-2">
-          <PaperPanel
-            surface="cream"
-            className="relative overflow-hidden p-7 sm:p-9"
-          >
-            <Image
-              src={assets.books.bookshelfPlant}
-              alt=""
-              width={240}
-              height={120}
-              className="pointer-events-none absolute top-5 right-5 hidden w-28 opacity-55 sm:block"
-            />
-            <p className="font-note text-brand-orange-deep text-2xl">
-              Who may enjoy this book?
-            </p>
-            <ul className="mt-7 space-y-4">
-              {book.readerFit.map((item) => (
-                <li key={item} className="flex gap-3 leading-7">
-                  <span
-                    aria-hidden="true"
-                    className="bg-brand-orange mt-2 size-2 shrink-0 rounded-full"
-                  />
-                  <span>{item}</span>
-                </li>
-              ))}
-            </ul>
-          </PaperPanel>
+      {book.themes.length > 0 ? (
+        <>
+          <SectionDivider variant="openBook" className="bg-cream/45" />
 
-          <PaperPanel
-            surface="paper"
-            className="relative overflow-hidden p-7 sm:p-9"
-          >
-            <DecorativeAsset
-              src={assets.books.tagScribble}
-              width={160}
-              height={80}
-              className="absolute top-5 left-6 hidden w-24 -rotate-6 opacity-55 sm:block"
-            />
-            <Image
-              src={assets.books.pageCurl}
-              alt=""
-              width={120}
-              height={120}
-              className="pointer-events-none absolute top-0 right-0 hidden w-20 opacity-60 sm:block"
-            />
-            <p className="font-note text-brand-orange-deep relative z-10 text-2xl">
-              Questions before you begin
-            </p>
-            <ol className="mt-7 space-y-5">
-              {book.discussionPrompts.map((prompt, index) => (
-                <li
-                  key={prompt}
-                  className="border-ink/15 flex gap-4 border-b pb-5 last:border-0 last:pb-0"
-                >
-                  <NumberBadge
-                    value={index + 1}
-                    size="sm"
-                    shape={index % 2 === 0 ? "double" : "circle"}
-                  />
-                  <p className="text-ink/75 leading-7">{prompt}</p>
-                </li>
-              ))}
-            </ol>
-          </PaperPanel>
-        </Container>
-      </Section>
+          <Section>
+            <Container>
+              <SectionHeader
+                eyebrow="Themes to carry"
+                title="Three paths into the book."
+                description="Use these themes as starting points, not final answers. Each one can open a different conversation."
+              />
+              <ol className="journey-line relative z-10 mt-12 grid gap-6 md:grid-cols-3">
+                {book.themes.map((theme, index) => (
+                  <li
+                    key={theme}
+                    className="border-ink bg-cream rounded-[1.75rem] border-2 p-6 shadow-[4px_4px_0_#111]"
+                  >
+                    <NumberBadge
+                      value={index + 1}
+                      shape={index % 2 === 0 ? "sticker" : "dashed"}
+                      tilted={index % 2 === 1}
+                    />
+                    <h3 className="font-display mt-5 text-3xl font-semibold">
+                      {theme}
+                    </h3>
+                    <p className="text-ink/68 mt-3 leading-7">
+                      Follow where this idea appears, changes, and meets your
+                      own experience.
+                    </p>
+                  </li>
+                ))}
+              </ol>
+            </Container>
+          </Section>
+        </>
+      ) : null}
+
+      {book.readerFit.length > 0 || book.discussionPrompts.length > 0 ? (
+        <Section className="bg-peach/55">
+          <Container className="grid gap-8 lg:grid-cols-2">
+            {book.readerFit.length > 0 ? (
+              <PaperPanel
+                surface="cream"
+                className="relative overflow-hidden p-7 sm:p-9"
+              >
+                <Image
+                  src={assets.books.bookshelfPlant}
+                  alt=""
+                  width={240}
+                  height={120}
+                  className="pointer-events-none absolute top-5 right-5 hidden w-28 opacity-55 sm:block"
+                />
+                <p className="font-note text-brand-orange-deep text-2xl">
+                  Who may enjoy this book?
+                </p>
+                <ul className="mt-7 space-y-4">
+                  {book.readerFit.map((item) => (
+                    <li key={item} className="flex gap-3 leading-7">
+                      <span
+                        aria-hidden="true"
+                        className="bg-brand-orange mt-2 size-2 shrink-0 rounded-full"
+                      />
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+              </PaperPanel>
+            ) : null}
+
+            {book.discussionPrompts.length > 0 ? (
+              <PaperPanel
+                surface="paper"
+                className="relative overflow-hidden p-7 sm:p-9"
+              >
+                <DecorativeAsset
+                  src={assets.books.tagScribble}
+                  width={160}
+                  height={80}
+                  className="absolute top-5 left-6 hidden w-24 -rotate-6 opacity-55 sm:block"
+                />
+                <Image
+                  src={assets.books.pageCurl}
+                  alt=""
+                  width={120}
+                  height={120}
+                  className="pointer-events-none absolute top-0 right-0 hidden w-20 opacity-60 sm:block"
+                />
+                <p className="font-note text-brand-orange-deep relative z-10 text-2xl">
+                  Questions before you begin
+                </p>
+                <ol className="mt-7 space-y-5">
+                  {book.discussionPrompts.map((prompt, index) => (
+                    <li
+                      key={prompt}
+                      className="border-ink/15 flex gap-4 border-b pb-5 last:border-0 last:pb-0"
+                    >
+                      <NumberBadge
+                        value={index + 1}
+                        size="sm"
+                        shape={index % 2 === 0 ? "double" : "circle"}
+                      />
+                      <p className="text-ink/75 leading-7">{prompt}</p>
+                    </li>
+                  ))}
+                </ol>
+              </PaperPanel>
+            ) : null}
+          </Container>
+        </Section>
+      ) : null}
 
       {relatedVoices.length > 0 ? (
         <Section>

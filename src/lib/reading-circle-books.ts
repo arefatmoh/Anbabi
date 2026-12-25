@@ -1,12 +1,36 @@
 import type { MockBook } from "@/lib/content-types";
 
 export const readingCircleBooks: readonly MockBook[] = [
+  // Real content from the project owner's poster and cover (Dec 2026).
+  {
+    isMock: false,
+    slug: "muslim-politics-in-ethiopia",
+    title: "ሙስሊም-ጠልነት በኢትዮጵያ",
+    author: "ፋኢዝ መሐመድ",
+    coverLabel: "Current Reading Cycle",
+    coverTone: "charcoal",
+    coverImage: {
+      src: "/assets/books/muslim-politics-in-ethiopia.jpg",
+      alt: "ሙስሊም-ጠልነት በኢትዮጵያ by ፋኢዝ መሐመድ book cover",
+    },
+    description: "ተለምዶውን የሚፈትሽ፣ አሉታዊ የአስተሳሰብ መዋቅርን የሚዋጋ፣ በኢትዮጵያዊነት ትርክት ውስጥ የሙስሊሞችን ውክልና የሚመረምር ድንቅ መጽሐፍ!",
+    longDescription: "ተለምዶውን የሚፈትሽ፣ አሉታዊ የአስተሳሰብ መዋቅርን የሚዋጋ፣ በኢትዮጵያዊነት ትርክት ውስጥ የሙስሊሞችን ውክልና የሚመረምር ድንቅ መጽሐፍ!",
+    themes: [],
+    category: "Politics",
+    status: "current",
+    statusLabel: "Current cycle",
+    language: "Amharic",
+    readingTime: "320 pages",
+    whyFeatured: "",
+    readerFit: [],
+    discussionPrompts: [],
+  },
   {
     isMock: true,
     slug: "principles-of-state-and-government-in-islam",
     title: "The Principles of State and Government in Islam",
     author: "Muhammad Asad",
-    coverLabel: "Current Reading Cycle",
+    coverLabel: "Faith & Governance",
     coverTone: "paper",
     coverImage: {
       src: "/assets/books/principles-of-state-and-government-in-islam.jpg",
@@ -16,10 +40,10 @@ export const readingCircleBooks: readonly MockBook[] = [
     longDescription: "In The Principles of State and Government in Islam, Muhammad Asad asks what the Qur’an and Sunnah actually require of a state, and what they leave open to each community. He explores consultation (shura), the rule of law, the rights of citizens, and how those who govern stay answerable to the people.",
     themes: ["Governance", "Justice", "Consultation"],
     category: "Politics",
-    status: "current",
-    statusLabel: "Current cycle",
+    status: "completed-cycle",
+    statusLabel: "Completed",
     language: "English",
-    readingTime: "Current reading cycle",
+    readingTime: "Completed by the circle",
     whyFeatured: "It gives the circle a grounded way to talk about power and responsibility: what makes government legitimate, how people take part in decisions, and what leaders owe the communities they serve.",
     readerFit: ["Readers curious about politics and governance", "Anyone interested in faith and public life", "Readers who like short books that spark long conversations"],
     discussionPrompts: ["What makes a government legitimate in Asad’s view?", "How should consultation (shura) work in practice today?", "What does it mean for leaders to be accountable to the people they serve?"],

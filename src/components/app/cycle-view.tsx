@@ -19,7 +19,7 @@ export function CycleView({ cycle }: { cycle: ReadingCycle }) {
     <div className="app-page-enter grid gap-5 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-6">
       <div className="grid gap-5">
         <header className="app-card flex flex-col gap-5 p-5 sm:flex-row sm:p-7">
-          <AppBookCover book={cycle.book} className="w-28 shrink-0 sm:w-36" />
+          <AppBookCover book={cycle.book} className="w-28 shrink-0 self-start sm:w-36" />
           <div className="min-w-0">
             <p className="text-brand-orange-deep text-xs font-bold tracking-[0.14em] uppercase">{cycle.statusLabel}</p>
             <h1 className="font-display mt-1 text-3xl leading-tight sm:text-4xl">{cycle.book.title}</h1>
@@ -31,6 +31,11 @@ export function CycleView({ cycle }: { cycle: ReadingCycle }) {
         <section aria-labelledby="plan-title">
           <PanelTitle title="Weekly plan" className="mb-3" />
           <h3 id="plan-title" className="sr-only">Weekly plan</h3>
+          {steps.length === 0 ? (
+            <p className="app-card text-ink/70 p-5 text-sm leading-6">
+              {"The weekly plan isn't set yet. Follow the reading in the Telegram group."}
+            </p>
+          ) : null}
           <ol className="grid gap-3">
             {steps.map((step) => {
               const checkedAt = state.checkIns[step.id];
@@ -94,6 +99,7 @@ export function CycleView({ cycle }: { cycle: ReadingCycle }) {
       </div>
 
       <aside className="grid content-start gap-5">
+        {steps.length > 0 ? (
         <section className="app-card flex items-center gap-5 p-5">
           <ProgressRing value={steps.length ? done / steps.length : 0} size={96} />
           <div>
@@ -104,6 +110,9 @@ export function CycleView({ cycle }: { cycle: ReadingCycle }) {
           </div>
         </section>
 
+        ) : null}
+
+        {cycle.prompts.length > 0 ? (
         <section className="app-card p-5">
           <PanelTitle title="Big questions" />
           <ul className="mt-3 grid gap-3">
@@ -115,6 +124,8 @@ export function CycleView({ cycle }: { cycle: ReadingCycle }) {
             ))}
           </ul>
         </section>
+
+        ) : null}
 
         <section className="app-card bg-peach/45 p-5">
           <p className="font-display text-xl leading-snug">Discuss this week with the circle</p>
