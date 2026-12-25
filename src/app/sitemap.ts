@@ -25,6 +25,7 @@ const staticRoutes = [
   "/shop/collections",
   "/about",
   "/contact",
+  "/volunteer",
   "/privacy",
   "/community-guidelines",
 ];

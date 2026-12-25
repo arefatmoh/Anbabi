@@ -62,7 +62,7 @@ export const footerGroups: readonly { title: string; links: readonly FooterLink[
       { label: "Join a book circle", href: "https://t.me/ReadRevive", external: true },
       { label: "Current cycle", href: "/current-cycle" },
       { label: "Write for us", href: "/contact" },
-      { label: "Volunteer with us", href: "/contact#volunteer" },
+      { label: "Volunteer with us", href: "/volunteer" },
       { label: "Guidelines", href: "/community-guidelines" },
     ],
   },

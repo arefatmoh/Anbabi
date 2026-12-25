@@ -92,8 +92,8 @@ const intents: readonly Intent[] = [
     id: "volunteer",
     keywords: ["volunteer", "help out", "contribute", "moderate", "translate", "design", "support the", "get involved"],
     reply: () => ({
-      text: "We'd love your help with discussions, design, writing, translation, moderation, or events. Tell us the skill you can offer and when you're available.",
-      links: [{ label: "Volunteer with us", href: "/contact#volunteer" }],
+      text: "We'd love your help. The volunteer page lists the open positions and how to apply.",
+      links: [{ label: "Volunteer with us", href: "/volunteer" }],
       suggestions: ["How do I contact the team?", "What programs are open?"],
     }),
   },

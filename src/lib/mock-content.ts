@@ -887,18 +887,16 @@ export const contactInquiries: readonly ContactInquiry[] = [
   {
     isMock: true,
     id: "volunteer",
-    title: "Volunteer interest",
+    title: "Volunteer with us",
     label: "Offer help",
-    description:
-      "For readers who want to support discussion, design, writing, translation, moderation, or event preparation.",
+    description: "For readers who want to give their time to Anbabi.",
     details: [
-      "Mention the skill or responsibility you can offer consistently.",
-      "Share a realistic availability window.",
-      "Point to the page or cycle that made you want to contribute.",
+      "See the positions that are open now.",
+      "Choose the one that fits you.",
+      "Apply from the volunteer page.",
     ],
-    actionLabel: "Open Telegram",
-    actionHref: "https://t.me/ReadRevive",
-    external: true,
+    actionLabel: "See open positions",
+    actionHref: "/volunteer",
     icon: "notebook",
   },
   {
