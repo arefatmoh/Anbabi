@@ -30,6 +30,7 @@ export function CurrentCycleHero({
   showStatusBadge?: boolean;
 }) {
   const { book } = cycle;
+  const coverImage = cycle.image ?? book.coverImage;
   const progress = cycleProgress(cycle);
 
   return (
@@ -38,10 +39,10 @@ export function CurrentCycleHero({
         {/* Just the book */}
         <div className="flex justify-center px-6 pt-8 sm:py-9 sm:pr-0 sm:pl-9 lg:pl-10">
           <div className={cn("cycle-card-cover relative aspect-[2/3]", compact ? "w-36 sm:w-44 lg:w-52" : "w-40 sm:w-48 lg:w-56")}>
-            {book.coverImage ? (
+            {coverImage ? (
               <BookCoverImage
-                src={book.coverImage.src}
-                alt={book.coverImage.alt}
+                src={coverImage.src}
+                alt={coverImage.alt}
                 sizes="(min-width: 1024px) 14rem, 12rem"
                 className="object-cover"
                 preload

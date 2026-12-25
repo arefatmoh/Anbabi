@@ -50,6 +50,19 @@ export function CycleDetailPage({
         </Container>
       </Section>
 
+      {!cycle.isMock && cycle.prompts.length > 0 && (
+        <Section className="bg-cream py-10 sm:py-12">
+          <Container>
+            <SectionHeader title="Discussion prompts" />
+            <ol className="text-ink/75 mt-5 max-w-3xl list-decimal space-y-3 pl-6 leading-7">
+              {cycle.prompts.map((prompt, index) => (
+                <li key={`${index}-${prompt}`}>{prompt}</li>
+              ))}
+            </ol>
+          </Container>
+        </Section>
+      )}
+
       {circles.length > 0 ? (
         <Section className="bg-cream pt-10 pb-10 sm:pt-12 sm:pb-12 lg:pt-12 lg:pb-12">
           <Container className="grid gap-9 sm:gap-10">
