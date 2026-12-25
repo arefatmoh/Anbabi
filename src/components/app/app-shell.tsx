@@ -234,12 +234,16 @@ export function AppShell({
           >
             <span className="text-brand-orange-deep block text-xs font-bold tracking-[0.12em] uppercase">This cycle</span>
             <span className="font-display mt-1 block text-lg leading-tight">{cycleTitle}</span>
+            {cycleStepIds.length > 0 ? (
+            <>
             <span className="bg-peach/60 mt-3 block h-2 overflow-hidden rounded-full">
               <span className="bg-brand-orange block h-full rounded-full transition-[width]" style={{ width: `${percent}%` }} />
             </span>
             <span className="text-ink/65 mt-2 block text-xs">
               {done} of {cycleStepIds.length} weeks checked in
             </span>
+            </>
+            ) : null}
           </Link>
         </nav>
 

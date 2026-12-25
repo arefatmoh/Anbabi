@@ -211,81 +211,26 @@ export const mockBooks: readonly MockBook[] = [
   },
   ...upcomingBooks,
 ];
-// Book, genre and end date (11 Dec 2026) confirmed by the project owner (Nov 2026).
-// The weekly plan and reading targets below are sample structure: replace with
-// the real schedule when it is set.
+// Title, author, description, page count and end date (ጥር 7 / 15 January) come
+// from the project owner's poster (Dec 2026). It gives no weekly plan or prompts,
+// so those stay empty and the pages hide them; add them here when they are set.
 export const mockCurrentCycle: ReadingCycle = {
-  isMock: true,
-  slug: "state-and-government-reading-circle",
+  isMock: false,
+  slug: "muslim-politics-in-ethiopia",
   status: "active",
   statusLabel: "Current cycle",
-  title: "State and Government Reading Circle",
+  title: "ሙስሊም-ጠልነት በኢትዮጵያ Reading Circle",
   genre: "Politics",
   shortDescription:
-    "Read Muhammad Asad’s The Principles of State and Government in Islam together and talk through what makes power fair, how people take part in decisions, and what leaders owe the people they serve.",
+    "ተለምዶውን የሚፈትሽ፣ አሉታዊ የአስተሳሰብ መዋቅርን የሚዋጋ፣ በኢትዮጵያዊነት ትርክት ውስጥ የሙስሊሞችን ውክልና የሚመረምር ድንቅ መጽሐፍ!",
   book: mockBooks[0],
-
-  dateLabel: "Ends 11 Dec 2026",
-  durationLabel: "One section a week",
-  targetLabel: "Finish the book by 11 Dec",
-  whySelected:
-    "After Animal Farm’s story about power going wrong, this book asks the next question: what would a just, accountable government actually look like?",
-  readerFit: [
-    "Readers curious about politics and governance",
-    "Anyone interested in faith and public life",
-    "Curious people ready to discuss ideas with others",
-  ],
-  schedule: [
-    {
-      id: "state-government-week-1",
-      label: "Week 1",
-      title: "Why ask about the state at all?",
-      readingTarget: "Opening chapters",
-      prompt:
-        "Why does Asad think a community needs to think carefully about how it is governed?",
-      state: "completed",
-    },
-    {
-      id: "state-government-week-2",
-      label: "Week 2",
-      title: "Law and the limits of power",
-      readingTarget: "Next section",
-      prompt:
-        "What should be fixed by principle, and what should each community decide for itself?",
-      state: "completed",
-    },
-    {
-      id: "state-government-week-3",
-      label: "Week 3",
-      title: "Consultation: deciding together",
-      readingTarget: "Middle chapters",
-      prompt:
-        "What would real consultation (shura) look like in a school, a community, or a country today?",
-      state: "current",
-    },
-    {
-      id: "state-government-week-4",
-      label: "Week 4",
-      title: "Leaders who answer to people",
-      readingTarget: "Final chapters",
-      prompt: "How can people keep those who govern accountable?",
-      state: "upcoming",
-    },
-    {
-      id: "state-government-closing",
-      label: "Closing · 11 Dec",
-      title: "Closing session and reflections",
-      readingTarget: "Bring one question and one reflection",
-      prompt:
-        "Which idea from the book would you most want to see practised where you live?",
-      state: "closing",
-    },
-  ],
-  prompts: [
-    "What makes a government legitimate in Asad’s view?",
-    "How should consultation (shura) work in practice today?",
-    "What does it mean for leaders to be accountable to the people they serve?",
-  ],
+  dateLabel: "Ends 15 Jan 2027 (ጥር 7)",
+  durationLabel: "",
+  targetLabel: "Finish all 320 pages",
+  whySelected: "",
+  readerFit: [],
+  schedule: [],
+  prompts: [],
 };
 
 // Sample blog posts (topics from the owner's design reference). The body text is placeholder

@@ -32,6 +32,7 @@ export function CurrentCycleHero({
   const { book } = cycle;
   const coverImage = cycle.image ?? book.coverImage;
   const progress = cycleProgress(cycle);
+  const knownFacts = facts.filter((fact) => cycle[fact.key]);
 
   return (
     <article className="cycle-card relative overflow-hidden bg-white">
@@ -99,14 +100,16 @@ export function CurrentCycleHero({
           </p>
           <p className="text-ink/72 mt-4 max-w-2xl text-[0.95rem] leading-7">{cycle.shortDescription}</p>
 
-          <dl className="mt-6 grid overflow-hidden rounded-2xl border border-black/10 bg-[#fbf8f3] sm:grid-cols-3">
-            {facts.map((fact, index) => (
+          {knownFacts.length > 0 ? (
+          <dl className="mt-6 grid overflow-hidden rounded-2xl border border-black/10 bg-[#fbf8f3] sm:auto-cols-fr sm:grid-flow-col">
+            {knownFacts.map((fact, index) => (
               <div key={fact.key} className={cn("px-4 py-3", index > 0 && "border-t border-black/10 sm:border-t-0 sm:border-l")}>
                 <dt className="text-ink/45 text-[0.65rem] font-bold tracking-[0.14em] uppercase">{fact.label}</dt>
                 <dd className="mt-1 text-sm font-semibold">{cycle[fact.key]}</dd>
               </div>
             ))}
           </dl>
+          ) : null}
 
           {progress.total > 0 ? (
             <div className="mt-5">
