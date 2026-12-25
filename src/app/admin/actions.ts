@@ -118,6 +118,12 @@ export async function changeBookArchive(data: FormData) {
   );
 }
 
+/** For a button inside the edit form: React replaces the name of a button that has its own action. */
+export async function archiveBook(data: FormData) {
+  data.set("intent", "archive");
+  await changeBookArchive(data);
+}
+
 export async function saveCycle(data: FormData) {
   const token = await editorToken();
   if (!token) redirect("/admin?notice=signin");
@@ -136,7 +142,7 @@ export async function saveCycle(data: FormData) {
   let imageUrl = value(data, "image_url");
   const imageAlt = value(data, "image_alt").slice(0, 250);
   const uuid = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i;
-  const back = `/admin?section=cycle${uuid.test(id) ? `&id=${id}` : ""}`;
+  const back = `/admin?section=cycle${uuid.test(id) ? `&id=${id}` : "&new=1"}`;
   if (
     (id && !uuid.test(id)) ||
     !uuid.test(bookId) ||
@@ -261,7 +267,7 @@ export async function saveContent(data: FormData) {
   const cover = value(data, "cover");
   const publicLink = value(data, "link");
   const publish = value(data, "intent") === "publish";
-  const returnTo = `/admin?section=${section}${id ? `&id=${encodeURIComponent(id)}` : ""}`;
+  const returnTo = `/admin?section=${section}${id ? `&id=${encodeURIComponent(id)}` : "&new=1"}`;
   const https = (input: string) => {
     try {
       return new URL(input).protocol === "https:";
