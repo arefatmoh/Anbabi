@@ -36,15 +36,24 @@ function MenuIcon({ open }: { open: boolean }) {
   );
 }
 
+/** My reading belongs to logged-in readers. While accounts are off, everyone can open it. */
+function useShowReading() {
+  const signedIn = useHasSession();
+  return signedIn || !readerAccountsEnabled;
+}
+
 function HeaderActions({ className, onNavigate }: { className?: string; onNavigate?: () => void }) {
   const signedIn = useHasSession();
+  const showReading = useShowReading();
   return (
     <div className={cn("header-actions", className)}>
-      <Link href="/app" onClick={onNavigate} className="header-action header-action-ink">
-        <AppIcon name="book" className="size-[1.1rem] shrink-0" />
-        <span className="xl:hidden">Open my reading space</span>
-        <span className="hidden xl:inline">My reading</span>
-      </Link>
+      {showReading ? (
+        <Link href="/app" onClick={onNavigate} className="header-action header-action-ink">
+          <AppIcon name="book" className="size-[1.1rem] shrink-0" />
+          <span className="xl:hidden">Open my reading space</span>
+          <span className="hidden xl:inline">My reading</span>
+        </Link>
+      ) : null}
       {signedIn ? null : readerAccountsEnabled ? (
         <>
           <Link href="/account/login" onClick={onNavigate} className="header-action header-action-outline">
@@ -74,6 +83,7 @@ function HeaderActions({ className, onNavigate }: { className?: string; onNaviga
 
 export function SiteHeader() {
   const pathname = usePathname();
+  const showReading = useShowReading();
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
 
@@ -142,9 +152,11 @@ export function SiteHeader() {
         {/* The single Telegram button sits in the header's right corner at every width. */}
         <span className="ml-auto inline-flex items-center gap-2 xl:ml-0">
           {/* Phones and tablets: one tap into the reader app without opening the menu. */}
-          <Link href="/app" aria-label="Open my reading space" title="My reading" className="reading-space-button xl:hidden">
-            <AppIcon name="book" className="size-[1.35rem]" />
-          </Link>
+          {showReading ? (
+            <Link href="/app" aria-label="Open my reading space" title="My reading" className="reading-space-button xl:hidden">
+              <AppIcon name="book" className="size-[1.35rem]" />
+            </Link>
+          ) : null}
           <TelegramAlertButton />
         </span>
 
