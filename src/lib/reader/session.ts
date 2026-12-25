@@ -39,7 +39,8 @@ export async function serviceFetch(
   return fetch(config.url + path, {
     ...init,
     cache: "no-store",
-    signal: AbortSignal.timeout(8000),
+    // The service sends emails before it answers, which can be slow.
+    signal: AbortSignal.timeout(path.startsWith("/auth/") ? 20_000 : 8000),
     headers: {
       apikey: config.key,
       Authorization: `Bearer ${token ?? config.key}`,
@@ -66,6 +67,10 @@ export async function authRequest<T>(
       code?: unknown;
     };
     const name = [error_code, code].find((item) => typeof item === "string");
+    const { msg, message } = data as { msg?: unknown; message?: unknown };
+    // For the site owner's logs: the reason only, never the reader's details.
+    if (response.status >= 500)
+      console.error(`Account service error ${response.status}: ${String(msg ?? message ?? name)}`);
     throw new AuthError(response.status, String(name ?? "unknown"));
   }
   return data as T;

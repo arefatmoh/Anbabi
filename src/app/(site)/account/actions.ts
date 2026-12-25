@@ -42,7 +42,7 @@ function value(data: FormData, name: string) {
   return String(data.get(name) ?? "").trim();
 }
 
-function explain(error: unknown) {
+function explain(error: unknown, emailing = false) {
   if (error instanceof AuthError) {
     if (error.status === 429)
       return "Too many tries just now. Please wait a few minutes and try again.";
@@ -60,6 +60,8 @@ function explain(error: unknown) {
         return "New accounts are closed at the moment.";
     }
   }
+  if (emailing && error instanceof AuthError && error.status >= 500)
+    return "We couldn’t send the email just now. Please try again in a few minutes.";
   return "We couldn’t reach the account service. Please try again in a moment.";
 }
 
@@ -133,7 +135,7 @@ export async function signUp(
       ["user_already_exists", "email_exists"].includes(error.code)
     )
       return { status: "sent", email };
-    return fail(explain(error));
+    return fail(explain(error, true));
   }
   if (!session.access_token) return { status: "sent", email };
   await saveSession(session as AuthSession);
@@ -153,7 +155,7 @@ export async function resendConfirmation(
       ...(await startEmailLink("signup")),
     });
   } catch (error) {
-    return { status: "error", message: explain(error), email };
+    return { status: "error", message: explain(error, true), email };
   }
   return {
     status: "done",
@@ -201,7 +203,7 @@ export async function requestPasswordReset(
       ...(await startEmailLink("recovery")),
     });
   } catch (error) {
-    return { status: "error", message: explain(error), email };
+    return { status: "error", message: explain(error, true), email };
   }
   return { status: "sent", email };
 }
