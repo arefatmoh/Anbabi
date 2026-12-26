@@ -35,6 +35,28 @@ export const assets = {
     bookmark: "/assets/icons/bookmark-01.png",
     bookStack: "/assets/icons/book-stack-01.png",
   },
+  /** Drawings for reader profiles, by the id saved with the reader. */
+  avatars: {
+    book: "/assets/gamification/leaderboard-profile-31.webp",
+    flame: "/assets/gamification/progress/streak-progress-01.webp",
+    crown: "/assets/gamification/leaderboard-profile-03.webp",
+    star: "/assets/gamification/leaderboard-profile-21.webp",
+    sun: "/assets/doodles/sun-smiley-orange-01.png",
+    smile: "/assets/doodles/smiley-orange-01.png",
+    heart: "/assets/doodles/heart-orange-01.png",
+  },
+  /** Drawings for badges, by the ids in lib/reader/counting.ts. */
+  badges: {
+    "first-day": "/assets/gamification/badges/badge-reading-04.webp",
+    halfway: "/assets/gamification/badges/badge-reading-14.webp",
+    "cycle-complete": "/assets/gamification/badges/badge-reading-15.webp",
+    "streak-3": "/assets/gamification/progress/streak-progress-01.webp",
+    "streak-7": "/assets/gamification/progress/streak-progress-48.webp",
+    hour: "/assets/gamification/badges/badge-reading-06.webp",
+    "first-voice": "/assets/gamification/badges/badge-reading-10.webp",
+    "three-voices": "/assets/gamification/leaderboard-profile-32.webp",
+    "own-shelf": "/assets/gamification/leaderboard-profile-31.webp",
+  },
   gamification: {
     readingBadge: "/assets/gamification/badges/badge-reading-04.webp",
     readingBadgeWide: "/assets/gamification/badges/badge-reading-03.webp",

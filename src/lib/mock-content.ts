@@ -980,8 +980,8 @@ export const readerAccountPrivacySection: PolicyPageContent["sections"][number] 
     "You can delete your account at any time from Profile in My reading. This erases your account details and saved progress from our database.",
   ],
   bullets: [
-    "Your name and email address",
-    "Your check-ins, the pages and time you read, your bookmarks and notes, and your reading preferences",
+    "Your name and email address, and a small profile photo if you add one",
+    "Your check-ins, the pages and time you read, your bookmarks, notes and highlights, and your reading preferences",
     "The titles of books you add yourself, but never the files, which stay on your device",
     "Small cookies that keep you logged in, and nothing for advertising",
   ],

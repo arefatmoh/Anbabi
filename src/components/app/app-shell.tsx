@@ -7,6 +7,7 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "reac
 import type { ReactNode } from "react";
 
 import { AppIcon } from "@/components/app/app-icons";
+import { ReaderAvatar } from "@/components/app/reader-avatar";
 import type { AppIconName } from "@/components/app/app-icons";
 import { InstallAppButton } from "@/components/pwa/install-app-button";
 import { assets } from "@/lib/assets";
@@ -32,22 +33,6 @@ function isActive(pathname: string, href: string) {
 
 function pageTitle(pathname: string) {
   return navItems.find((item) => item.href !== "/app" && pathname.startsWith(item.href))?.label ?? "Home";
-}
-
-function ProfileBadge({ className }: { className?: string }) {
-  const { profile } = useReaderState();
-  const initial = profile.name.trim().charAt(0).toUpperCase() || "R";
-  return (
-    <span
-      aria-hidden="true"
-      className={cn(
-        "bg-brand-orange font-display inline-flex size-10 items-center justify-center rounded-full text-lg text-white",
-        className,
-      )}
-    >
-      {initial}
-    </span>
-  );
 }
 
 const seenListeners = new Set<() => void>();
@@ -310,7 +295,7 @@ export function AppShell({
                 Continue reading
               </Link>
               <Link href="/app/profile" aria-label="Your profile" className="ml-1 hidden rounded-full md:inline-flex">
-                <ProfileBadge />
+                <ReaderAvatar className="size-10 text-lg" />
               </Link>
             </div>
           </div>
