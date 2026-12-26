@@ -2118,3 +2118,9 @@ select {
   .cycle-card-cover { transition: none; }
   .cycle-card-live { animation: none; }
 }
+
+/* Install card: rises once, quietly. */
+@media (prefers-reduced-motion: no-preference) {
+  .install-card { animation: install-rise 320ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+  @keyframes install-rise { from { opacity: 0; transform: translateY(1.5rem); } }
+}
