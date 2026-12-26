@@ -124,7 +124,8 @@ setting it:
 
    Their links work on any device. They start with the address the site asked to
    return to, so that address must be in the redirect list from step 2. The logo
-   loads from `https://www.anbabi.org/assets/brand/anbabi-logo-footer.png`.
+   and social icons load from the live site, so `public/assets/brand` and
+   `public/assets/email` must be published first.
 6. Set the three `NEXT_PUBLIC_` values in Vercel and redeploy.
 
 Progress lives in `reader_states`, one row per reader. Row policies let only its
