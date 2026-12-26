@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 
 import {
   BookDrawing,
@@ -38,9 +38,9 @@ const slides = [
 const last = slides.length - 1;
 
 const solid =
-  "bg-brand-orange-deep hover:bg-ink focus-visible:outline-brand-orange inline-flex min-h-13 w-full items-center justify-center rounded-full px-6 text-base font-bold text-white transition focus-visible:outline-3 focus-visible:outline-offset-2";
+  "bg-brand-orange-deep hover:bg-ink focus-visible:outline-brand-orange inline-flex min-h-12 w-full items-center justify-center rounded-full px-5 text-[0.95rem] font-bold text-white transition focus-visible:outline-3 focus-visible:outline-offset-2";
 const outline =
-  "border-ink/25 hover:border-ink focus-visible:outline-brand-orange inline-flex min-h-13 w-full items-center justify-center rounded-full border px-6 text-base font-bold transition focus-visible:outline-3 focus-visible:outline-offset-2";
+  "border-ink/25 hover:border-ink focus-visible:outline-brand-orange inline-flex min-h-12 w-full items-center justify-center rounded-full border px-5 text-[0.95rem] font-bold transition focus-visible:outline-3 focus-visible:outline-offset-2";
 const quiet =
   "focus-visible:outline-brand-orange inline-flex min-h-11 items-center justify-center rounded-full px-4 text-sm font-bold hover:underline focus-visible:outline-3";
 
@@ -59,6 +59,8 @@ function finish() {
  */
 export function Welcome() {
   const [index, setIndex] = useState(0);
+  /** Tapping a drawing plays it again. */
+  const [replay, setReplay] = useState(0);
   const track = useRef<HTMLDivElement>(null);
 
   // Leaving by any route, such as the back button, brings the site back.
@@ -113,12 +115,26 @@ export function Welcome() {
             aria-hidden={slide !== index}
             className="welcome-slide"
           >
-            <Drawing />
+            <div
+              key={slide === index ? replay : "idle"}
+              onClick={() => setReplay((count) => count + 1)}
+            >
+              <Drawing />
+            </div>
             <div className="welcome-words">
               <h2 className="font-display welcome-title text-balance">
-                {title}
+                {title.split(" ").map((word, order) => (
+                  <Fragment key={word}>
+                    <span
+                      className="welcome-word"
+                      style={{ animationDelay: `${250 + order * 80}ms` }}
+                    >
+                      {word}
+                    </span>{" "}
+                  </Fragment>
+                ))}
               </h2>
-              <p className="text-ink/75 mt-3 text-lg leading-7 text-balance">
+              <p className="text-ink/75 welcome-text mt-2 text-base leading-6 text-balance">
                 {text}
               </p>
             </div>
@@ -126,7 +142,7 @@ export function Welcome() {
         ))}
       </div>
 
-      <div className="mx-auto w-full max-w-sm px-6 pb-3">
+      <div className="mx-auto w-full max-w-[19rem] pb-3">
         <div className="welcome-dots mb-4 flex justify-center">
           {slides.map(({ title }, slide) => (
             <button
@@ -147,7 +163,7 @@ export function Welcome() {
           ))}
         </div>
         {/* A fixed height keeps the words still between screens. */}
-        <div className="flex min-h-[6.75rem] flex-col items-center gap-2.5">
+        <div className="flex min-h-[6.5rem] flex-col items-center gap-2.5">
           {index < last ? (
             <button
               type="button"
