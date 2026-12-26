@@ -20,7 +20,7 @@ export const readingCircleBooks: readonly MockBook[] = [
     status: "current",
     statusLabel: "Current cycle",
     language: "Amharic",
-    readingTime: "320 pages",
+    readingTime: "314 pages",
     whyFeatured: "",
     readerFit: [],
     discussionPrompts: [],
