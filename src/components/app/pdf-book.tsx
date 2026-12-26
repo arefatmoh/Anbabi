@@ -4,7 +4,10 @@ import { useEffect, useId, useRef, useState } from "react";
 import type { FormEvent, ReactNode, TouchEvent } from "react";
 
 import { AppIcon } from "@/components/app/app-icons";
+import { HighlightLayer } from "@/components/app/highlight-layer";
 import { ReaderFrame } from "@/components/app/reader-frame";
+import { highlightColours, highlightsOn } from "@/lib/reader/highlight";
+import type { Highlight } from "@/lib/reader/highlight";
 import { openPdf, pdfProblem } from "@/lib/reader/pdf";
 import type { PDFDocumentProxy } from "@/lib/reader/pdf";
 import { toBookPage, toPdfPage } from "@/lib/reader/pdf-pages";
@@ -177,10 +180,18 @@ function OpenBook({
   );
   const [text, setText] = useState("");
   const [drawError, setDrawError] = useState(false);
-  const [firstDrawn, setFirstDrawn] = useState(false);
+  /** The page on screen, a moment behind `page` while the next one is drawn. */
+  const [drawnPage, setDrawnPage] = useState(0);
+  const [marking, setMarking] = useState(false);
+  const [colour, setColour] = useState(0);
+  const [steps, setSteps] = useState<
+    { key: string; removed?: Highlight; page: number }[]
+  >([]);
+  const [full, setFull] = useState(false);
   const [contents, setContents] = useState<Heading[]>([]);
 
   const stage = useRef<HTMLDivElement>(null);
+  const leaf = useRef<HTMLDivElement>(null);
   const holder = useRef<HTMLDivElement>(null);
   const sheet = useRef<HTMLDialogElement>(null);
   const drawn = useRef(new Map<string, Promise<HTMLCanvasElement>>());
@@ -193,6 +204,39 @@ function OpenBook({
     .map(([number, mark]) => ({ page: Number(number), note: mark.note }))
     .sort((a, b) => a.page - b.page);
   const mark = marks.find((item) => item.page === page);
+  const onPage = highlightsOn(place?.highlights, drawnPage);
+
+  function addHighlight(highlight: Highlight) {
+    const added = readerActions.addHighlight(id, highlight);
+    setFull(!added);
+    if (added) setSteps([...steps, { key: added, page: highlight[0] }]);
+  }
+
+  function removeHighlight(key: string) {
+    const removed = place?.highlights?.[key];
+    if (!removed) return;
+    readerActions.removeHighlight(id, key);
+    setSteps([...steps, { key, removed, page: removed[0] }]);
+  }
+
+  function undo() {
+    const last = steps.at(-1);
+    if (!last) return;
+    const rest = steps.slice(0, -1);
+    if (last.removed) {
+      // It comes back under a new id, which earlier steps must know.
+      const key = readerActions.addHighlight(id, last.removed);
+      setSteps(
+        rest.map((step) =>
+          key && step.key === last.key ? { ...step, key } : step,
+        ),
+      );
+    } else {
+      readerActions.removeHighlight(id, last.key);
+      setSteps(rest);
+    }
+    if (last.page !== page) go(last.page);
+  }
 
   function label(pdfPage: number) {
     const printed = toBookPage(pdfPage, map);
@@ -283,7 +327,7 @@ function OpenBook({
       const canvas = await draw(page);
       if (left || !holder.current) return;
       setDrawError(false);
-      setFirstDrawn(true);
+      setDrawnPage(page);
       holder.current.replaceChildren(canvas);
       const forward = Math.sign(page - shown.current);
       shown.current = page;
@@ -291,7 +335,7 @@ function OpenBook({
         forward &&
         !window.matchMedia("(prefers-reduced-motion: reduce)").matches
       )
-        holder.current.animate?.(
+        leaf.current?.animate?.(
           [
             { transform: `translateX(${forward * 28}px)`, opacity: 0.35 },
             { transform: "none", opacity: 1 },
@@ -359,7 +403,7 @@ function OpenBook({
     const from = touch.current;
     touch.current = null;
     const pinched = (window.visualViewport?.scale ?? 1) > 1.05;
-    if (!from || zoom > 1 || pinched) return;
+    if (!from || marking || zoom > 1 || pinched) return;
     const { clientX, clientY } = event.changedTouches[0];
     const across = clientX - from.x;
     if (Math.abs(across) > 45 && Math.abs(across) > Math.abs(clientY - from.y))
@@ -367,6 +411,11 @@ function OpenBook({
   }
 
   const zoomStep = ZOOMS.indexOf(zoom);
+
+  const counts = new Map<number, number>();
+  for (const item of Object.values(place?.highlights ?? {}))
+    if (item) counts.set(item[0], (counts.get(item[0]) ?? 0) + 1);
+  const highlightedPages = [...counts].sort(([a], [b]) => a - b);
 
   return (
     <ReaderFrame
@@ -421,6 +470,7 @@ function OpenBook({
         }}
         onTouchEnd={onTouchEnd}
         onClick={(event) => {
+          if (marking) return;
           const area = event.currentTarget.getBoundingClientRect();
           const across = (event.clientX - area.left) / area.width;
           if (zoom === 1 && across < 0.28) go(page - 1);
@@ -428,11 +478,29 @@ function OpenBook({
           else setBars((visible) => !visible);
         }}
       >
-        <div
-          ref={holder}
-          className="reader-sheet grid min-h-full min-w-fit place-items-center"
-        />
-        {!firstDrawn && !drawError ? (
+        <div className="reader-sheet grid min-h-full min-w-fit place-items-center">
+          <div ref={leaf} className="relative isolate">
+            <div ref={holder} />
+            <HighlightLayer
+              page={drawnPage}
+              items={onPage}
+              colour={marking && drawnPage === page ? colour : null}
+              onAdd={addHighlight}
+              onRemove={removeHighlight}
+            />
+          </div>
+        </div>
+        {marking && (full || steps.length === 0) ? (
+          <p
+            role="status"
+            className="pointer-events-none absolute inset-x-0 top-3 mx-auto w-fit max-w-[90%] rounded-full bg-black/80 px-4 py-2 text-center text-sm font-semibold text-white"
+          >
+            {full
+              ? "No room for more highlights. Remove some first."
+              : "Drag across a line. Tap a highlight to remove it."}
+          </p>
+        ) : null}
+        {!drawnPage && !drawError ? (
           <p role="status" className="absolute inset-0 grid place-items-center">
             Opening the book…
           </p>
@@ -486,37 +554,101 @@ function OpenBook({
             <AppIcon name="back" className="size-6 rotate-180" />
           </button>
         </div>
-        <div className="mx-auto flex max-w-3xl items-center justify-between gap-2 pl-3">
-          <p className="text-sm font-semibold tabular-nums" aria-live="polite">
-            {label(page)}
-            <span className="text-[var(--reader-muted)]">
-              {toBookPage(page, map) > 0 ? ` of ${map.bookPages}` : ""}
-            </span>
-          </p>
-          <div className="flex items-center">
-            <button
-              type="button"
-              className={round}
-              aria-label="Make the page smaller"
-              disabled={zoomStep === 0}
-              onClick={() => setZoom(ZOOMS[zoomStep - 1])}
-            >
-              <AppIcon name="minus" />
-            </button>
-            <span className="w-12 text-center text-sm font-semibold tabular-nums">
-              {zoom * 100}%
-            </span>
-            <button
-              type="button"
-              className={round}
-              aria-label="Make the page bigger"
-              disabled={zoomStep === ZOOMS.length - 1}
-              onClick={() => setZoom(ZOOMS[zoomStep + 1])}
-            >
-              <AppIcon name="plus" />
-            </button>
+        {marking ? (
+          <div
+            role="group"
+            aria-label="Highlighter"
+            className="mx-auto flex max-w-3xl items-center justify-between"
+          >
+            <div className="flex">
+              {highlightColours.map((item, index) => (
+                <button
+                  key={item.name}
+                  type="button"
+                  className={round}
+                  aria-label={`${item.name} marker`}
+                  aria-pressed={colour === index}
+                  onClick={() => setColour(index)}
+                >
+                  <span
+                    className={cn(
+                      "size-7 rounded-full border border-black/15",
+                      colour === index &&
+                        "ring-2 ring-[var(--reader-fg)] ring-offset-2 ring-offset-[var(--reader-bg)]",
+                    )}
+                    style={{ background: item.value }}
+                  />
+                </button>
+              ))}
+            </div>
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                className={round}
+                aria-label="Undo"
+                disabled={steps.length === 0}
+                onClick={undo}
+              >
+                <AppIcon name="undo" className="size-6" />
+              </button>
+              <button
+                type="button"
+                className="bg-brand-orange-deep focus-visible:outline-brand-orange min-h-10 rounded-full px-5 text-sm font-bold text-white focus-visible:outline-3 focus-visible:outline-offset-2"
+                onClick={() => {
+                  setMarking(false);
+                  setSteps([]);
+                  setFull(false);
+                }}
+              >
+                Done
+              </button>
+            </div>
           </div>
-        </div>
+        ) : (
+          <div className="mx-auto flex max-w-3xl items-center justify-between gap-1 pl-3">
+            <p
+              className="text-sm font-semibold tabular-nums"
+              aria-live="polite"
+            >
+              {label(page)}
+              <span className="text-[var(--reader-muted)]">
+                {toBookPage(page, map) > 0 ? ` of ${map.bookPages}` : ""}
+              </span>
+            </p>
+            <button
+              type="button"
+              className={round}
+              aria-label="Highlight"
+              title="Highlight"
+              onClick={() => setMarking(true)}
+            >
+              <AppIcon name="marker" className="size-6" />
+            </button>
+            <div className="flex items-center">
+              <button
+                type="button"
+                className={round}
+                aria-label="Make the page smaller"
+                disabled={zoomStep === 0}
+                onClick={() => setZoom(ZOOMS[zoomStep - 1])}
+              >
+                <AppIcon name="minus" />
+              </button>
+              <span className="w-12 text-center text-sm font-semibold tabular-nums">
+                {zoom * 100}%
+              </span>
+              <button
+                type="button"
+                className={round}
+                aria-label="Make the page bigger"
+                disabled={zoomStep === ZOOMS.length - 1}
+                onClick={() => setZoom(ZOOMS[zoomStep + 1])}
+              >
+                <AppIcon name="plus" />
+              </button>
+            </div>
+          </div>
+        )}
       </div>
 
       <dialog
@@ -534,6 +666,7 @@ function OpenBook({
           label={label}
           note={mark?.note ?? ""}
           marks={marks}
+          highlights={highlightedPages}
           contents={contents}
           onNote={(note) => readerActions.setBookmark(id, page, note)}
           onRemove={(number) => readerActions.setBookmark(id, number, null)}
@@ -554,6 +687,7 @@ function BookSheet({
   label,
   note,
   marks,
+  highlights,
   contents,
   onNote,
   onRemove,
@@ -565,6 +699,8 @@ function BookSheet({
   label: (page: number) => string;
   note: string;
   marks: { page: number; note: string }[];
+  /** Pages with highlights, and how many. */
+  highlights: [page: number, count: number][];
   contents: Heading[];
   onNote: (note: string) => void;
   onRemove: (page: number) => void;
@@ -680,6 +816,32 @@ function BookSheet({
                   onClick={() => onRemove(item.page)}
                 >
                   <AppIcon name="trash" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section className="grid gap-2">
+        <h3 className={heading}>Highlights</h3>
+        {highlights.length === 0 ? (
+          <p className="text-sm text-[var(--reader-muted)]">
+            Tap the marker below the page, then drag across a line.
+          </p>
+        ) : (
+          <ul className="grid gap-1">
+            {highlights.map(([number, count]) => (
+              <li key={number}>
+                <button
+                  type="button"
+                  onClick={() => onGo(number)}
+                  className="flex min-h-11 w-full items-center justify-between gap-3 rounded-xl px-3 py-2 text-left text-sm hover:bg-[var(--reader-line)]"
+                >
+                  <span className="font-bold">{label(number)}</span>
+                  <span className="text-[var(--reader-muted)]">
+                    {count === 1 ? "1 highlight" : `${count} highlights`}
+                  </span>
                 </button>
               </li>
             ))}

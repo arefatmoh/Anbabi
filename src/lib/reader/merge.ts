@@ -1,3 +1,4 @@
+import type { Highlights } from "@/lib/reader/highlight";
 import type { BookLog, ReaderState, ReadingProgress } from "@/lib/reader/store";
 
 /** What the reader chose, as it was when this device last matched the account. */
@@ -53,6 +54,18 @@ function mergeBooks(
   return merged;
 }
 
+/** Joins two copies: every highlight from both, minus those removed in either. */
+function mergeHighlights(
+  a: Highlights | undefined,
+  b: Highlights | undefined,
+): Highlights | undefined {
+  if (!a || !b) return a ?? b;
+  const merged = { ...a };
+  for (const [id, mine] of Object.entries(b))
+    merged[id] = merged[id] === 0 ? 0 : mine;
+  return merged;
+}
+
 /** The newest place wins, and the newest version of each bookmark. */
 function mergePlaces(
   saved: ReaderState["places"],
@@ -71,7 +84,13 @@ function mergePlaces(
         marks[page] = mark;
     const { page, updatedAt } =
       theirs.updatedAt > mine.updatedAt ? theirs : mine;
-    merged[id] = { page, updatedAt, marks };
+    const highlights = mergeHighlights(theirs.highlights, mine.highlights);
+    merged[id] = {
+      page,
+      updatedAt,
+      marks,
+      ...(highlights ? { highlights } : {}),
+    };
   }
   return merged;
 }

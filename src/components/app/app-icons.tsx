@@ -21,6 +21,8 @@ export type AppIconName =
   | "list"
   | "plus"
   | "minus"
+  | "marker"
+  | "undo"
   | "flame"
   | "star"
   | "text"
@@ -46,6 +48,8 @@ const paths: Record<AppIconName, string> = {
   bookmark: "M7 4.5h10v15.5l-5-3.8-5 3.8V4.5Z",
   list: "M9 6.5h11M9 12h11M9 17.5h11M4.5 6.5h.01M4.5 12h.01M4.5 17.5h.01",
   plus: "M12 5.5v13M5.5 12h13",
+  marker: "m14.5 4 5.5 5.5-8.5 8.5H6v-5.5L14.5 4ZM11.5 7l5.5 5.5M4 21h16",
+  undo: "M8.5 5 4.5 9l4 4M4.5 9H14a5.25 5.25 0 0 1 0 10.5H9",
   minus: "M5.5 12h13",
   clock: "M12 7v5l3.5 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z",
   flame: "M12 21c-3.6 0-6-2.4-6-5.6 0-3.4 2.6-5.2 3.4-8.4.9 1.6 1.6 2.4 2.6 3 .3-2.3 1.4-4.6 3.4-6.5.2 3 2.6 5.3 2.6 9.6 0 4.6-2.4 7.9-6 7.9Z",

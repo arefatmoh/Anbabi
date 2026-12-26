@@ -3,6 +3,8 @@
 import { useSyncExternalStore } from "react";
 
 import { currentPage, dayKey } from "@/lib/reader/counting";
+import { MAX_HIGHLIGHTS, covers, highlightsOn } from "@/lib/reader/highlight";
+import type { Highlight, Highlights } from "@/lib/reader/highlight";
 
 /**
  * Reader data saved on this device (localStorage). With an account, sync.ts
@@ -43,6 +45,7 @@ export type BookPlace = {
   page: number;
   updatedAt: string;
   marks: Record<string, Bookmark>;
+  highlights?: Highlights;
 };
 
 export type ReaderState = {
@@ -317,6 +320,38 @@ export const readerActions = {
                   : { note: note.slice(0, 500), updatedAt },
             },
           },
+        },
+      };
+    });
+  },
+  /** Adds a highlight, replacing any it covers. Returns false when there is no room. */
+  addHighlight(id: string, highlight: Highlight): string | false {
+    const used = Object.values(read().places).reduce(
+      (sum, place) => sum + Object.keys(place.highlights ?? {}).length,
+      0,
+    );
+    if (used >= MAX_HIGHLIGHTS) return false;
+    const key = Math.random().toString(36).slice(2, 9);
+    update((state) => {
+      const place = placeOf(state, id);
+      const highlights: Highlights = { ...place.highlights, [key]: highlight };
+      for (const [other, item] of highlightsOn(place.highlights, highlight[0]))
+        if (covers(highlight, item)) highlights[other] = 0;
+      return {
+        ...state,
+        places: { ...state.places, [id]: { ...place, highlights } },
+      };
+    });
+    return key;
+  },
+  removeHighlight(id: string, key: string) {
+    update((state) => {
+      const place = placeOf(state, id);
+      return {
+        ...state,
+        places: {
+          ...state.places,
+          [id]: { ...place, highlights: { ...place.highlights, [key]: 0 } },
         },
       };
     });
