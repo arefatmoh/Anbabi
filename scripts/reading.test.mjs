@@ -14,6 +14,12 @@ import {
   totalPages,
   totalPoints,
 } from "../src/lib/reader/counting.ts";
+import {
+  covers,
+  highlightsOn,
+  isOn,
+  snapToLine,
+} from "../src/lib/reader/highlight.ts";
 import { mergeReaderStates } from "../src/lib/reader/merge.ts";
 import {
   countPage,
@@ -236,4 +242,70 @@ test("bookmarks merge across devices and stay removed", () => {
   assert.equal(merged.marks[3].removed, true);
   assert.deepEqual(Object.keys(merged.marks), ["3", "5", "7"]);
   assert.deepEqual(mergeReaderStates(laptop, phone).places.b, merged);
+});
+
+test("highlights from two devices are joined and removed ones stay removed", () => {
+  const line = (page, y) => [page, 0, 100, y, 900, y, 40];
+  const place = (highlights) => ({
+    ...empty,
+    places: { b: { page: 1, updatedAt: "", marks: {}, highlights } },
+  });
+  const phone = place({ a: line(5, 200), b: 0 });
+  const laptop = place({ b: line(5, 300), c: line(9, 400) });
+  const merged = mergeReaderStates(phone, laptop).places.b.highlights;
+  assert.deepEqual(merged, { a: line(5, 200), b: 0, c: line(9, 400) });
+  assert.deepEqual(
+    mergeReaderStates(laptop, phone).places.b.highlights,
+    merged,
+  );
+  assert.deepEqual(
+    highlightsOn(merged, 5).map(([id]) => id),
+    ["a"],
+  );
+  assert.ok(isOn(line(5, 200), 500, 215, 0));
+  assert.ok(!isOn(line(5, 200), 500, 260, 0));
+  assert.ok(covers(line(5, 200), [5, 1, 200, 205, 700, 205, 30]));
+  assert.ok(!covers(line(5, 200), line(5, 300)));
+});
+
+test("a rough stroke settles on the printed line and its whole words", () => {
+  // A 1000 × 1400 page: slightly tilted lines every 40 px, words of 80 px.
+  const size = { width: 1000, height: 1400 };
+  const tilt = 0.02;
+  const ink = (x, y) => {
+    if (x < 100 || x >= 900 || (x - 100) % 100 >= 80) return false;
+    const row = y - tilt * (x - 500);
+    return row >= 200 && row < 1200 && (row - 200) % 40 < 18 && x % 7 < 4;
+  };
+  const pixels = (left, top, width, height) => {
+    const data = new Uint8ClampedArray(width * height * 4).fill(255);
+    for (let y = 0; y < height; y++)
+      for (let x = 0; x < width; x++)
+        if (ink(left + x, top + y))
+          data.fill(0, (y * width + x) * 4, (y * width + x) * 4 + 3);
+    return { data, width, height };
+  };
+  // From inside the second word to inside the sixth, a little below the line.
+  const bar = snapToLine(
+    { x: 0.63, y: 622 / 1400 },
+    { x: 0.24, y: 612 / 1400 },
+    size,
+    pixels,
+  );
+  const near = (value, expected, slack) =>
+    assert.ok(Math.abs(value - expected) <= slack, `${value} ≠ ${expected}`);
+  near(bar.x1 * 1000, 200, 8);
+  near(bar.x2 * 1000, 680, 8);
+  near(bar.y1 * 1400, 609 + tilt * -300, 5);
+  near(bar.y2 * 1400, 609 + tilt * 180, 5);
+  near(bar.thickness * 1400, 24, 8);
+
+  // Empty paper keeps the plain stroke.
+  const blank = snapToLine(
+    { x: 0.2, y: 0.95 },
+    { x: 0.8, y: 0.95 },
+    size,
+    pixels,
+  );
+  assert.deepEqual([blank.x1, blank.y1, blank.x2], [0.2, 0.95, 0.8]);
 });
