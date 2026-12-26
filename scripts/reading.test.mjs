@@ -271,6 +271,30 @@ test("the promise merges: first date, newest copy", () => {
   assert.deepEqual(mergeReaderStates(laptop, phone).pledges, expected);
 });
 
+test("the newest profile picture wins, and a removed one stays removed", () => {
+  const { settings } = empty;
+  const reader = (avatar) => ({
+    ...empty,
+    profile: { name: "Hana", ...(avatar === undefined ? {} : { avatar }) },
+  });
+  const picture = (saved, local, base) =>
+    mergeReaderStates(
+      reader(saved),
+      reader(local),
+      base === null ? undefined : { profile: reader(base).profile, settings },
+    ).profile.avatar;
+  // Chosen here since the last sync.
+  assert.equal(picture("star", "flame", "star"), "flame");
+  assert.equal(picture(undefined, "flame", undefined), "flame");
+  assert.equal(picture("star", "", "star"), "");
+  // Chosen or removed on another device.
+  assert.equal(picture("star", undefined, undefined), "star");
+  assert.equal(picture("", "star", "star"), "");
+  // Logging in for the first time on this device.
+  assert.equal(picture(undefined, "flame", null), "flame");
+  assert.equal(picture("star", "flame", null), "star");
+});
+
 test("bookmarks merge across devices and stay removed", () => {
   const mark = (note, at, removed) => ({
     note,

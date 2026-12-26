@@ -55,7 +55,8 @@ export type Pledge = { copy: BookCopy; at: string; updatedAt: string };
 
 export type ReaderState = {
   version: 1;
-  profile: { name: string };
+  /** `avatar` is a drawing's id or a small photo; empty means the first letter. */
+  profile: { name: string; avatar?: string };
   settings: { textSize: TextSize; readerTheme: ReaderTheme };
   checkIns: Record<string, string>;
   articles: Record<string, ReadingProgress>;
@@ -198,6 +199,9 @@ export const readerActions = {
       ...state,
       profile: { ...state.profile, name: name.slice(0, 40) },
     }));
+  },
+  setAvatar(avatar: string) {
+    update((state) => ({ ...state, profile: { ...state.profile, avatar } }));
   },
   setSettings(settings: Partial<ReaderState["settings"]>) {
     update((state) => ({

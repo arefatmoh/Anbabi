@@ -3,6 +3,7 @@
 import Link from "next/link";
 
 import { AppIcon } from "@/components/app/app-icons";
+import { BadgeArt } from "@/components/app/badge-art";
 import { PAGE_SECONDS } from "@/lib/reader/pdf-pages";
 import {
   EmptyNote,
@@ -172,17 +173,11 @@ export function ActivitiesView({ cycle }: { cycle: CycleGoal }) {
                 )}
               >
                 <div className="flex items-center gap-3">
-                  <span
-                    className={cn(
-                      "inline-flex size-11 shrink-0 items-center justify-center rounded-full",
-                      badge.earned
-                        ? "bg-warm-yellow text-ink"
-                        : "bg-ink/8 text-ink/35",
-                    )}
-                    aria-hidden="true"
-                  >
-                    <AppIcon name="star" />
-                  </span>
+                  <BadgeArt
+                    id={badge.id}
+                    earned={badge.earned}
+                    className="size-14"
+                  />
                   <div className="min-w-0">
                     <h3 className="font-semibold">{badge.title}</h3>
                     <p className="text-ink/60 text-xs">

@@ -136,6 +136,11 @@ export function mergeReaderStates(
 ): ReaderState {
   // A choice made on this device since the last sync wins; otherwise the account's does.
   const renamed = base && local.profile.name !== base.profile.name;
+  const repictured =
+    base && (local.profile.avatar ?? "") !== (base.profile.avatar ?? "");
+  const avatar = repictured
+    ? (local.profile.avatar ?? "")
+    : (saved.profile.avatar ?? (base ? undefined : local.profile.avatar));
   const { textSize, readerTheme } = local.settings;
   const known = new Set(saved.activity.map((entry) => entry.id));
   return {
@@ -144,6 +149,7 @@ export function mergeReaderStates(
       name: renamed
         ? local.profile.name
         : saved.profile.name || local.profile.name,
+      ...(avatar === undefined ? {} : { avatar }),
     },
     settings: {
       textSize:

@@ -125,7 +125,7 @@ async function pull(): Promise<boolean> {
   }
   // Otherwise this device has nothing new, or holds another reader's copy.
   if (!saved && meta?.userId !== remote.userId && remote.name)
-    next = { ...next, profile: { name: remote.name } };
+    next = { ...next, profile: { ...next.profile, name: remote.name } };
 
   const { profile, settings } = saved ?? next;
   writeMeta({
