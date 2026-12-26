@@ -128,8 +128,8 @@ setting it:
    return to, so that address must be in the redirect list from step 2. The logo
    and social icons load from the live site, so `public/assets/brand` and
    `public/assets/email` must be published first.
-6. Set the three `NEXT_PUBLIC_` values in Vercel and redeploy. Page content does
-   not change: production reads it from Supabase, and opens `/admin`, only with
+6. The live values are in `.env.production`, which holds public settings only; a
+   value set in Vercel overrides them. Page content does not change: production reads it from Supabase, and opens `/admin`, only with
    `CONTENT_SOURCE=database`.
 
 Progress lives in `reader_states`, one row per reader. Row policies let only its
