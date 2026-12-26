@@ -116,9 +116,7 @@ export async function signUp(
       `Use at least ${MIN_PASSWORD_LENGTH} characters for your password.`,
     );
   if (data.get("agree") !== "on")
-    return fail(
-      "Please confirm your age and that you have read the privacy page.",
-    );
+    return fail("Please read and accept the privacy page.");
 
   let session: Partial<AuthSession>;
   try {

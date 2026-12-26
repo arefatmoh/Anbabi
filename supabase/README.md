@@ -115,18 +115,18 @@ setting it:
 3. In Authentication → Emails, connect an SMTP service. The built-in sender is
    for testing only. Raise the hourly email limit to suit.
 4. Keep "Confirm email" on, and set the minimum password length to 8.
-5. Recommended: let links work on any device by replacing the link in two email
-   templates.
-   - Confirm signup:
-     `{{ .SiteURL }}/account/confirm?token_hash={{ .TokenHash }}&type=email`
-   - Reset password:
-     `{{ .SiteURL }}/account/confirm?token_hash={{ .TokenHash }}&type=recovery`
+5. In Authentication → Emails → Templates, paste the subject and the whole file
+   for these two emails:
+   - Confirm sign up: `Welcome to Anbabi! Confirm your email`, with
+     `email-templates/confirm-signup.html`
+   - Reset password: `Choose a new Anbabi password`, with
+     `email-templates/reset-password.html`
 
-   The default templates also work, but only when the link is opened in the
-   browser that asked for it.
+   Their links work on any device. They start with the address the site asked to
+   return to, so that address must be in the redirect list from step 2. The logo
+   loads from `https://www.anbabi.org/assets/brand/anbabi-logo-footer.png`.
 6. Set the three `NEXT_PUBLIC_` values in Vercel and redeploy.
 
 Progress lives in `reader_states`, one row per reader. Row policies let only its
 owner read it. Readers delete their account in Profile; staff accounts are
-refused there. The minimum age is `MIN_READER_AGE` in
-`src/lib/reader/account-config.ts`.
+refused there.

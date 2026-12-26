@@ -13,10 +13,7 @@ import {
   signUp,
 } from "@/app/(site)/account/actions";
 import type { AccountFormState } from "@/app/(site)/account/actions";
-import {
-  MIN_PASSWORD_LENGTH,
-  MIN_READER_AGE,
-} from "@/lib/reader/account-config";
+import { MIN_PASSWORD_LENGTH } from "@/lib/reader/account-config";
 
 const idle: AccountFormState = { status: "idle" };
 const field =
@@ -189,7 +186,7 @@ export function SignUpForm() {
             className="accent-brand-orange mt-0.5 size-5 shrink-0"
           />
           <span>
-            I am {MIN_READER_AGE} or older and I have read the{" "}
+            I have read and accept the{" "}
             <Link
               href="/privacy"
               target="_blank"
