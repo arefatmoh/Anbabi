@@ -13,11 +13,15 @@ type Media = {
   cover_alt?: string | null;
 };
 
-function image(row: Media) {
-  const src = row.cover_url;
+/** A picture the website may show: a secure address or one of its own files. */
+export function publicImage(src: string | null | undefined, alt: string) {
   return src && /^(https:\/\/|\/assets\/[\w./-]+$)/.test(src)
-    ? { src, alt: row.cover_alt || row.title }
+    ? { src, alt }
     : undefined;
+}
+
+function image(row: Media) {
+  return publicImage(row.cover_url, row.cover_alt || row.title);
 }
 
 async function rows<T>(query: string): Promise<T[] | null> {

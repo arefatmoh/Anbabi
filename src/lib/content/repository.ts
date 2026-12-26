@@ -1,4 +1,4 @@
-import { getPublishedCycles } from "@/lib/content/published-cycles";
+import { endLabel, getPublishedCycles } from "@/lib/content/published-cycles";
 import {
   publishedBooks,
   publishedPrograms,
@@ -127,6 +127,30 @@ async function getCurrentCycle() {
   );
 }
 
+/** Published cycles, plus the built-in one, which is past once another is current. */
+async function getCycles(): Promise<ReadingCycle[]> {
+  const cycles = (await getPublishedCycles()).map(({ cycle }) => cycle);
+  if (cycles.some(({ slug }) => slug === mockCurrentCycle.slug)) return cycles;
+  const { slug } = await getCurrentCycle();
+  if (slug === mockCurrentCycle.slug) return [mockCurrentCycle, ...cycles];
+  return [
+    ...cycles,
+    {
+      ...mockCurrentCycle,
+      status: "completed",
+      statusLabel: "Completed",
+      dateLabel: endLabel(mockCurrentCycle.endDate ?? "", true),
+      endDate: undefined,
+      book: {
+        ...mockCurrentCycle.book,
+        status: "completed-cycle",
+        statusLabel: "Completed cycle",
+        coverLabel: "Past Reading Cycle",
+      },
+    },
+  ];
+}
+
 export async function getHomeContent(): Promise<HomeContent> {
   return {
     currentCycle: await getCurrentCycle(),
@@ -163,21 +187,11 @@ export async function getReadingCircles(): Promise<readonly ReadingCircle[]> {
 export async function getCycleBySlug(
   slug: string,
 ): Promise<ReadingCycle | null> {
-  const match = (await getPublishedCycles()).find(
-    ({ cycle }) => cycle.slug === slug,
-  );
-  return (
-    match?.cycle ?? (slug === mockCurrentCycle.slug ? mockCurrentCycle : null)
-  );
+  return (await getCycles()).find((cycle) => cycle.slug === slug) ?? null;
 }
 
 export async function getCycleSlugs(): Promise<readonly string[]> {
-  return [
-    ...new Set([
-      mockCurrentCycle.slug,
-      ...(await getPublishedCycles()).map(({ cycle }) => cycle.slug),
-    ]),
-  ];
+  return (await getCycles()).map((cycle) => cycle.slug);
 }
 
 export async function getVoices(): Promise<readonly MockVoice[]> {
@@ -203,7 +217,14 @@ export async function getBooksContent(): Promise<BooksContent> {
 }
 
 export async function getBooks(): Promise<readonly MockBook[]> {
-  return (await publishedBooks()) ?? mockBooks;
+  // The cycles know their own books best, with the one being read now first.
+  const { slug } = await getCurrentCycle();
+  const read = (await getCycles())
+    .map(({ book }) => book)
+    .sort((a, b) => Number(b.slug === slug) - Number(a.slug === slug));
+  const known = new Set(read.map((book) => book.slug));
+  const others = (await publishedBooks()) ?? mockBooks;
+  return [...read, ...others.filter((book) => !known.has(book.slug))];
 }
 
 export async function getBookBySlug(slug: string): Promise<MockBook | null> {

@@ -18,7 +18,7 @@ export type BookCoverImage = {
 
 export type BookAuthorProfile = {
   name: string;
-  photo: { src: string; alt: string };
+  photo?: { src: string; alt: string };
   /** Short introduction, one entry per paragraph. */
   bio: readonly string[];
 };

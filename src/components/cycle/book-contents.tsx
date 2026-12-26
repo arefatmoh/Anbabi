@@ -41,7 +41,7 @@ export function BookContents({
       <ol lang="am" className="px-5 py-3 sm:px-7">
         {chapters.map((chapter) => (
           <li
-            key={chapter.label}
+            key={`${chapter.label}-${chapter.title}`}
             className="grid gap-x-4 border-b border-black/10 py-2.5 text-[0.95rem] leading-6 last:border-0 sm:grid-cols-[6.5rem_minmax(0,1fr)]"
           >
             <span className="text-brand-orange-deep font-semibold">
