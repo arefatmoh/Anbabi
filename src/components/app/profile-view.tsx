@@ -10,7 +10,8 @@ import { InstallAppButton } from "@/components/pwa/install-app-button";
 import { readerAccountsEnabled } from "@/lib/reader/account-config";
 import { useHasSession } from "@/lib/reader/sync";
 import { siteConfig } from "@/lib/site";
-import { readerActions, totalPoints, useReaderState } from "@/lib/reader/store";
+import { totalPoints } from "@/lib/reader/counting";
+import { readerActions, useReaderState } from "@/lib/reader/store";
 import type { ReaderTheme, TextSize } from "@/lib/reader/store";
 import { cn } from "@/lib/utils";
 

@@ -7,5 +7,13 @@ export const metadata: Metadata = { title: "Activities" };
 
 export default async function AppActivitiesRoute() {
   const { currentCycle } = await getAppContent();
-  return <ActivitiesView cycleSteps={currentCycle.schedule.length} />;
+  return (
+    <ActivitiesView
+      cycle={{
+        slug: currentCycle.book.slug,
+        pages: currentCycle.pageCount,
+        stepIds: currentCycle.schedule.map((step) => step.id),
+      }}
+    />
+  );
 }

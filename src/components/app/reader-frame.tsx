@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 
 import { AppIcon } from "@/components/app/app-icons";
-import { readerActions, useReaderState } from "@/lib/reader/store";
+import { readState, readerActions, useReaderState } from "@/lib/reader/store";
 import type { ReaderTheme, TextSize } from "@/lib/reader/store";
 import { cn } from "@/lib/utils";
 
@@ -27,14 +27,20 @@ function ReaderSettings({ onClose }: { onClose: () => void }) {
   const panelRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    panelRef.current?.querySelector<HTMLButtonElement>("button[aria-pressed='true']")?.focus();
+    panelRef.current
+      ?.querySelector<HTMLButtonElement>("button[aria-pressed='true']")
+      ?.focus();
     function close(event: MouseEvent | KeyboardEvent) {
       if (event instanceof KeyboardEvent) {
         if (event.key === "Escape") onClose();
         return;
       }
       const target = event.target as Element;
-      if (!panelRef.current?.contains(target) && !target.closest("[data-reader-settings-toggle]")) onClose();
+      if (
+        !panelRef.current?.contains(target) &&
+        !target.closest("[data-reader-settings-toggle]")
+      )
+        onClose();
     }
     document.addEventListener("mousedown", close);
     document.addEventListener("keydown", close);
@@ -51,7 +57,9 @@ function ReaderSettings({ onClose }: { onClose: () => void }) {
       aria-label="Reading settings"
       className="absolute top-full right-3 z-50 mt-2 w-[min(20rem,calc(100vw-1.5rem))] rounded-2xl border border-[var(--reader-line)] bg-[var(--reader-bg)] p-4 shadow-[0_18px_40px_rgb(0_0_0/18%)]"
     >
-      <p className="text-xs font-bold tracking-[0.12em] text-[var(--reader-muted)] uppercase">Text size</p>
+      <p className="text-xs font-bold tracking-[0.12em] text-[var(--reader-muted)] uppercase">
+        Text size
+      </p>
       <div className="mt-2 grid grid-cols-4 gap-1.5">
         {sizes.map((size, index) => (
           <button
@@ -62,7 +70,8 @@ function ReaderSettings({ onClose }: { onClose: () => void }) {
             onClick={() => readerActions.setSettings({ textSize: size.id })}
             className={cn(
               "font-display flex h-11 items-center justify-center rounded-xl border border-[var(--reader-line)] transition",
-              settings.textSize === size.id && "border-brand-orange bg-brand-orange text-white",
+              settings.textSize === size.id &&
+                "border-brand-orange bg-brand-orange text-white",
             )}
             style={{ fontSize: `${0.9 + index * 0.18}rem` }}
           >
@@ -71,7 +80,9 @@ function ReaderSettings({ onClose }: { onClose: () => void }) {
         ))}
       </div>
 
-      <p className="mt-4 text-xs font-bold tracking-[0.12em] text-[var(--reader-muted)] uppercase">Page colour</p>
+      <p className="mt-4 text-xs font-bold tracking-[0.12em] text-[var(--reader-muted)] uppercase">
+        Page colour
+      </p>
       <div className="mt-2 grid grid-cols-3 gap-1.5">
         {themes.map((theme) => (
           <button
@@ -81,10 +92,17 @@ function ReaderSettings({ onClose }: { onClose: () => void }) {
             onClick={() => readerActions.setSettings({ readerTheme: theme.id })}
             className={cn(
               "flex h-11 items-center justify-center gap-2 rounded-xl border border-[var(--reader-line)] text-sm font-semibold transition",
-              settings.readerTheme === theme.id && "border-brand-orange ring-brand-orange ring-1",
+              settings.readerTheme === theme.id &&
+                "border-brand-orange ring-brand-orange ring-1",
             )}
           >
-            <span aria-hidden="true" className={cn("size-4 rounded-full border border-black/20", theme.swatch)} />
+            <span
+              aria-hidden="true"
+              className={cn(
+                "size-4 rounded-full border border-black/20",
+                theme.swatch,
+              )}
+            />
             {theme.label}
           </button>
         ))}
@@ -156,7 +174,9 @@ export function ReaderFrame({
           >
             <AppIcon name="back" className="size-6" />
           </Link>
-          <p className="min-w-0 flex-1 truncate text-sm font-semibold sm:text-base">{title}</p>
+          <p className="min-w-0 flex-1 truncate text-sm font-semibold sm:text-base">
+            {title}
+          </p>
           {actions}
           <button
             type="button"
@@ -168,7 +188,9 @@ export function ReaderFrame({
           >
             <AppIcon name="text" className="size-6" />
           </button>
-          {settingsOpen ? <ReaderSettings onClose={() => setSettingsOpen(false)} /> : null}
+          {settingsOpen ? (
+            <ReaderSettings onClose={() => setSettingsOpen(false)} />
+          ) : null}
         </div>
         <div
           className="h-[3px] bg-[var(--reader-line)]"
@@ -178,7 +200,10 @@ export function ReaderFrame({
           aria-valuemax={100}
           aria-valuenow={Math.round(progress * 100)}
         >
-          <div className="bg-brand-orange h-full transition-[width] duration-200" style={{ width: `${progress * 100}%` }} />
+          <div
+            className="bg-brand-orange h-full transition-[width] duration-200"
+            style={{ width: `${progress * 100}%` }}
+          />
         </div>
       </header>
 
@@ -214,23 +239,38 @@ export function useScrollProgress() {
   return progress;
 }
 
+/** The timer pauses after this long without a scroll, tap or key press. */
+const IDLE_MS = 120_000;
+const TICK_MS = 1500;
+/** Reading time is saved this often, so little is lost if the phone closes the app. */
+const SAVE_SECONDS = 15;
+
+/** The least time a real reading takes, at a very fast 500 words a minute. */
+export function minReadingSeconds(texts: readonly string[]) {
+  const words = texts.reduce(
+    (sum, text) => sum + text.split(/\s+/).filter(Boolean).length,
+    0,
+  );
+  return Math.round((words / 500) * 60);
+}
+
 /**
- * Saves scroll progress (at most every 1.5 s, and on leaving) and restores
- * the previous position once when the text first renders.
+ * Saves the place and the time really spent reading (at most every 1.5 s, and
+ * on leaving), and restores the place once when the text first renders.
  */
 export function useSavedReadingPosition({
   kind,
   id,
   title,
-  href,
   progress,
+  minSeconds,
   ready,
 }: {
   kind: "articles" | "uploads";
   id: string;
   title: string;
-  href: string;
   progress: number;
+  minSeconds: number;
   ready: boolean;
 }) {
   const state = useReaderState();
@@ -253,18 +293,73 @@ export function useSavedReadingPosition({
 
   useEffect(() => {
     if (!ready) return;
-    function save() {
+    let pending = 0;
+    let lastTick = performance.now();
+    let lastMove = lastTick;
+    const moved = () => {
+      lastMove = performance.now();
+    };
+
+    function save(leaving = false) {
+      const now = performance.now();
+      // A long gap means the device slept, so it does not count.
+      if (document.visibilityState === "visible" && now - lastMove < IDLE_MS)
+        pending += Math.min(now - lastTick, TICK_MS * 2) / 1000;
+      lastTick = now;
+
       const value = Math.round(latest.current * 100) / 100;
-      if (!restored.current || value <= 0 || value === lastSaved.current) return;
+      const seconds = Math.floor(pending);
+      const record = readState()[kind][id];
+      const canFinish =
+        !record?.finishedAt &&
+        Math.max(value, record?.progress ?? 0) >= 0.97 &&
+        (record?.seconds ?? 0) + seconds >= minSeconds;
+      const due = leaving ? seconds > 0 : seconds >= SAVE_SECONDS;
+      if (
+        !restored.current ||
+        (value === lastSaved.current && !due && !canFinish)
+      )
+        return;
       lastSaved.current = value;
-      readerActions.saveProgress(kind, id, title, value, href);
+      pending -= seconds;
+      readerActions.recordReading(kind, id, {
+        title,
+        progress: value,
+        seconds,
+        minSeconds,
+      });
     }
-    const timer = window.setInterval(save, 1500);
+
+    const onHide = () => {
+      if (document.visibilityState === "hidden") {
+        // Count up to this moment, then stop until the reader is back.
+        pending += Math.min(performance.now() - lastTick, TICK_MS * 2) / 1000;
+        lastTick = performance.now();
+        save(true);
+      } else {
+        lastTick = performance.now();
+        moved();
+      }
+    };
+    const events = [
+      "scroll",
+      "pointerdown",
+      "pointermove",
+      "keydown",
+      "touchmove",
+    ];
+    events.forEach((name) =>
+      window.addEventListener(name, moved, { passive: true }),
+    );
+    document.addEventListener("visibilitychange", onHide);
+    const timer = window.setInterval(() => save(), TICK_MS);
     return () => {
       window.clearInterval(timer);
-      save();
+      events.forEach((name) => window.removeEventListener(name, moved));
+      document.removeEventListener("visibilitychange", onHide);
+      save(true);
     };
-  }, [ready, kind, id, title, href]);
+  }, [ready, kind, id, title, minSeconds]);
 
   return saved;
 }

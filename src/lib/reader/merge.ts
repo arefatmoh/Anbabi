@@ -1,6 +1,4 @@
-import type { ReaderState, ReadingProgress } from "@/lib/reader/store";
-
-const MAX_ACTIVITY = 200;
+import type { BookLog, ReaderState, ReadingProgress } from "@/lib/reader/store";
 
 /** What the reader chose, as it was when this device last matched the account. */
 export type SyncedChoices = Pick<ReaderState, "profile" | "settings">;
@@ -21,8 +19,51 @@ function mergeProgress(
               ? theirs.updatedAt
               : mine.updatedAt,
           finishedAt: theirs.finishedAt ?? mine.finishedAt,
+          seconds: Math.max(theirs.seconds ?? 0, mine.seconds ?? 0),
         }
       : mine;
+  }
+  return merged;
+}
+
+/** The newest page the reader entered wins, including when it corrects a mistake. */
+function mergeBook(a: BookLog, b: BookLog): BookLog {
+  const [older, newer] = a.updatedAt <= b.updatedAt ? [a, b] : [b, a];
+  const last = Object.keys(newer.log).sort().at(-1) ?? "";
+  const page = newer.log[last] ?? 0;
+  const log = Object.fromEntries(
+    Object.entries({ ...older.log, ...newer.log })
+      .filter(([day]) => day <= last)
+      .map(([day, value]) => [day, Math.min(value, page)]),
+  );
+  return {
+    ...newer,
+    log,
+    finishedAt: newer.finishedAt && (older.finishedAt ?? newer.finishedAt),
+  };
+}
+
+function mergeBooks(
+  saved: ReaderState["books"],
+  local: ReaderState["books"],
+): ReaderState["books"] {
+  const merged = { ...saved };
+  for (const [slug, mine] of Object.entries(local))
+    merged[slug] = merged[slug] ? mergeBook(merged[slug], mine) : mine;
+  return merged;
+}
+
+/** Each device only ever raises its own count, so the larger number is newer. */
+function mergeDays(
+  saved: ReaderState["days"],
+  local: ReaderState["days"],
+): ReaderState["days"] {
+  const merged = { ...saved };
+  for (const [day, devices] of Object.entries(local)) {
+    const joined = { ...merged[day] };
+    for (const [device, seconds] of Object.entries(devices))
+      joined[device] = Math.max(joined[device] ?? 0, seconds);
+    merged[day] = joined;
   }
   return merged;
 }
@@ -36,9 +77,7 @@ export function mergeReaderStates(
   // A choice made on this device since the last sync wins; otherwise the account's does.
   const renamed = base && local.profile.name !== base.profile.name;
   const { textSize, readerTheme } = local.settings;
-  const key = (entry: ReaderState["activity"][number]) =>
-    [entry.type, entry.label, entry.href].join("|");
-  const known = new Set(saved.activity.map(key));
+  const known = new Set(saved.activity.map((entry) => entry.id));
   return {
     version: 1,
     profile: {
@@ -59,11 +98,11 @@ export function mergeReaderStates(
     checkIns: { ...local.checkIns, ...saved.checkIns },
     articles: mergeProgress(saved.articles, local.articles),
     uploads: mergeProgress(saved.uploads, local.uploads),
+    books: mergeBooks(saved.books, local.books),
+    days: mergeDays(saved.days, local.days),
     activity: [
       ...saved.activity,
-      ...local.activity.filter((entry) => !known.has(key(entry))),
-    ]
-      .sort((a, b) => b.at.localeCompare(a.at))
-      .slice(0, MAX_ACTIVITY),
+      ...local.activity.filter((entry) => !known.has(entry.id)),
+    ],
   };
 }

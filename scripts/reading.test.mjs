@@ -1,0 +1,189 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+
+import {
+  achievements,
+  bestStreak,
+  currentPage,
+  daysLeft,
+  history,
+  lastWeek,
+  pagesByDay,
+  readingStreak,
+  totalMinutes,
+  totalPages,
+  totalPoints,
+} from "../src/lib/reader/counting.ts";
+import { mergeReaderStates } from "../src/lib/reader/merge.ts";
+
+const empty = {
+  version: 1,
+  profile: { name: "" },
+  settings: { textSize: "md", readerTheme: "paper" },
+  checkIns: {},
+  articles: {},
+  uploads: {},
+  books: {},
+  days: {},
+  activity: [],
+};
+const book = (log, extra = {}) => ({
+  title: "Book",
+  pages: 320,
+  log,
+  updatedAt: "2026-12-26T10:00:00.000Z",
+  ...extra,
+});
+const withBook = (log, extra) => ({ ...empty, books: { b: book(log, extra) } });
+
+test("pages count once, and re-reading adds nothing", () => {
+  const state = withBook({
+    "2026-12-24": 20,
+    "2026-12-25": 10,
+    "2026-12-26": 35,
+  });
+  assert.deepEqual(pagesByDay(state.books.b), {
+    "2026-12-24": 20,
+    "2026-12-26": 15,
+  });
+  assert.equal(totalPages(state), 35);
+  assert.equal(totalPoints(state), 35);
+});
+
+test("a day cannot give more than 100 page points, across books", () => {
+  const state = {
+    ...empty,
+    books: { a: book({ "2026-12-26": 90 }), b: book({ "2026-12-26": 300 }) },
+  };
+  assert.equal(totalPages(state), 390);
+  assert.equal(totalPoints(state), 100);
+});
+
+test("history adds up to the total", () => {
+  const state = {
+    ...withBook(
+      { "2026-12-26": 320 },
+      { finishedAt: "2026-12-26T10:00:00.000Z" },
+    ),
+    days: {
+      "2026-12-26": { phone: 400, laptop: 200 },
+      "2026-12-25": { phone: 30 },
+    },
+    checkIns: { w1: "2026-12-20T10:00:00.000Z" },
+    articles: {
+      a: {
+        title: "A",
+        progress: 1,
+        updatedAt: "",
+        finishedAt: "2026-12-21T10:00:00.000Z",
+      },
+    },
+  };
+  assert.equal(totalMinutes(state), 10);
+  assert.equal(totalPoints(state), 100 + 50 + 5 + 10 + 5);
+  assert.equal(
+    history(state).reduce((sum, entry) => sum + entry.points, 0),
+    totalPoints(state),
+  );
+});
+
+test("time points stop at the daily limit", () => {
+  assert.equal(
+    totalPoints({ ...empty, days: { "2026-12-26": { phone: 36_000 } } }),
+    60,
+  );
+});
+
+test("streaks need real reading and survive until the end of the next day", () => {
+  const days = {
+    "2026-12-30": { p: 300 },
+    "2026-12-31": { p: 299 },
+    "2027-01-01": { p: 600 },
+  };
+  const state = { ...withBook({ "2026-12-31": 4 }), days };
+  assert.equal(readingStreak(state, "2027-01-01"), 3);
+  assert.equal(readingStreak(state, "2027-01-02"), 3);
+  assert.equal(readingStreak(state, "2027-01-03"), 0);
+  assert.equal(bestStreak(state), 3);
+  // Without the logged pages, 299 seconds is not a reading day.
+  assert.equal(readingStreak({ ...empty, days }, "2027-01-01"), 1);
+});
+
+test("the week ends today and marks reading days", () => {
+  const week = lastWeek(withBook({ "2027-01-01": 12 }), "2027-01-02");
+  assert.deepEqual(
+    [week.length, week[0].day, week[6].day],
+    [7, "2026-12-27", "2027-01-02"],
+  );
+  assert.deepEqual(
+    [week[5].read, week[5].pages, week[6].read],
+    [true, 12, false],
+  );
+});
+
+test("every badge can be earned with a cycle that has no weekly plan", () => {
+  const goal = { slug: "b", pages: 320, stepIds: [] };
+  const badges = (state) =>
+    achievements(state, goal)
+      .filter((b) => b.earned)
+      .map((b) => b.id);
+  assert.deepEqual(badges(empty), []);
+  assert.deepEqual(badges(withBook({ "2026-12-26": 160 })), [
+    "first-day",
+    "halfway",
+  ]);
+  assert.ok(
+    badges(
+      withBook({ "2026-12-26": 320 }, { finishedAt: "2026-12-26T10:00:00Z" }),
+    ).includes("cycle-complete"),
+  );
+});
+
+test("two devices add up, and syncing again changes nothing", () => {
+  const phone = {
+    ...withBook({ "2026-12-25": 20 }),
+    days: { "2026-12-26": { phone: 600 } },
+  };
+  const laptop = {
+    ...withBook(
+      { "2026-12-26": 50 },
+      { updatedAt: "2026-12-26T12:00:00.000Z" },
+    ),
+    days: { "2026-12-26": { laptop: 300, phone: 120 } },
+  };
+  const merged = mergeReaderStates(phone, laptop);
+  assert.deepEqual(merged.days, { "2026-12-26": { phone: 600, laptop: 300 } });
+  assert.deepEqual(merged.books.b.log, { "2026-12-25": 20, "2026-12-26": 50 });
+  assert.deepEqual(mergeReaderStates(laptop, phone).books, merged.books);
+  assert.deepEqual(mergeReaderStates(merged, laptop), merged);
+  assert.deepEqual(mergeReaderStates(merged, phone), merged);
+});
+
+test("a corrected page wins over an older mistake on another device", () => {
+  const mistake = withBook(
+    { "2026-12-26": 320 },
+    { finishedAt: "2026-12-26T10:00:00.000Z" },
+  );
+  const corrected = withBook(
+    { "2026-12-26": 32 },
+    { updatedAt: "2026-12-26T11:00:00.000Z" },
+  );
+  const merged = mergeReaderStates(mistake, corrected);
+  assert.equal(currentPage(merged.books.b), 32);
+  assert.equal(merged.books.b.finishedAt, undefined);
+});
+
+test("days left include today, in Addis Ababa", () => {
+  assert.equal(
+    daysLeft("2027-01-15", Date.parse("2027-01-15T20:00:00+03:00")),
+    1,
+  );
+  assert.equal(
+    daysLeft("2027-01-15", Date.parse("2027-01-14T12:00:00+03:00")),
+    2,
+  );
+  assert.equal(
+    daysLeft("2027-01-15", Date.parse("2027-01-16T00:30:00+03:00")),
+    0,
+  );
+});

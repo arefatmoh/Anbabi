@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 
 import { AppIcon } from "@/components/app/app-icons";
-import { ReaderFrame, useSavedReadingPosition, useScrollProgress } from "@/components/app/reader-frame";
+import { ReaderFrame, minReadingSeconds, useSavedReadingPosition, useScrollProgress } from "@/components/app/reader-frame";
 import { readerActions, useReaderState } from "@/lib/reader/store";
 import { getUpload } from "@/lib/reader/uploads";
 import type { UploadRecord } from "@/lib/reader/uploads";
@@ -51,12 +51,13 @@ function TextBook({ text }: { text: string }) {
 
 function TextReader({ record, text }: { record: UploadRecord; text: string }) {
   const progress = useScrollProgress();
+  const minSeconds = useMemo(() => minReadingSeconds([text]), [text]);
   const saved = useSavedReadingPosition({
     kind: "uploads",
     id: record.id,
     title: record.title,
-    href: `/app/uploads/${record.id}`,
     progress,
+    minSeconds,
     ready: true,
   });
 
@@ -72,7 +73,7 @@ function TextReader({ record, text }: { record: UploadRecord; text: string }) {
         </div>
         <p className="mt-14 flex items-center gap-2 rounded-2xl border border-[var(--reader-line)] p-5 text-sm font-bold">
           <AppIcon name="check" className="text-brand-orange size-5" />
-          {saved?.finishedAt ? "Finished. Added to your activity." : "Reach the end to mark this book as finished."}
+          {saved?.finishedAt ? "Finished. Added to your activity." : progress >= 0.97 ? "Take your time. It counts once you have had time to read it." : "Reach the end to mark this book as finished."}
         </p>
       </article>
     </ReaderFrame>
@@ -82,7 +83,6 @@ function TextReader({ record, text }: { record: UploadRecord; text: string }) {
 function PdfReader({ record, url }: { record: UploadRecord; url: string }) {
   const state = useReaderState();
   const finished = Boolean(state.uploads[record.id]?.finishedAt);
-  const href = `/app/uploads/${record.id}`;
 
   return (
     <ReaderFrame
@@ -104,7 +104,7 @@ function PdfReader({ record, url }: { record: UploadRecord; url: string }) {
           <button
             type="button"
             disabled={finished}
-            onClick={() => readerActions.saveProgress("uploads", record.id, record.title, 1, href)}
+            onClick={() => readerActions.recordReading("uploads", record.id, { title: record.title, progress: 1 })}
             className="bg-brand-orange hover:bg-brand-orange-deep focus-visible:outline-brand-orange inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full px-4 text-sm font-bold text-white transition focus-visible:outline-3 focus-visible:outline-offset-2 disabled:opacity-70"
           >
             <AppIcon name="check" className="size-4" />

@@ -65,8 +65,7 @@ function UploadsPanel({ query }: { query: string }) {
     setError(null);
     try {
       const title = (new FormData(form).get("title") as string | null) ?? "";
-      const saved = await addUpload(file, title);
-      readerActions.recordUploadAdded(saved.title);
+      await addUpload(file, title);
       form.reset();
       refresh();
     } catch (reason) {
