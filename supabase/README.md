@@ -136,6 +136,18 @@ Progress lives in `reader_states`, one row per reader. Row policies let only its
 owner read it. Readers delete their account in Profile; staff accounts are
 refused there.
 
+## Current cycle
+
+Migration `007_current_cycle_form.sql` lets staff run the reading cycle from
+one form at `/admin` (Current Cycle), without `CONTENT_SOURCE=database`.
+
+- Requires migrations `001`, `002`, `004`, and `006`.
+- The website shows a cycle from here once it has a page count, which the form
+  requires. Until then, or if the service can't be reached, it shows the cycle
+  built into `src/lib/mock-content.ts`.
+- Starting a cycle moves the previous one to past cycles in the same step.
+- Pages update as soon as the form is saved, and otherwise every five minutes.
+
 ## Reading cycle book files
 
 Migration `006_cycle_book_files.sql` adds the private `cycle-books` storage
@@ -144,7 +156,8 @@ bucket and the `book_files` table. Staff upload the current cycle's PDF at
 
 - Requires migrations `001`, `002`, and `005`, and reader accounts switched on.
 - `/admin` needs an account whose `profiles.role` is `editor`, `admin`, or
-  `super_admin`. It shows only Book file unless `CONTENT_SOURCE=database`.
+  `super_admin`. It shows only Current Cycle and Book file
+  unless `CONTENT_SOURCE=database`.
 - Files are never public. Readers get a link that expires after an hour, and
   the app keeps one copy on the device until the reader logs out.
 - Upload a book only when its author or publisher allows sharing it.

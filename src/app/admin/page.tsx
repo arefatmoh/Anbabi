@@ -10,7 +10,7 @@ import {
 import { BookFileSection } from "./book-file-section";
 import { changeBookArchive, signOut, saveContent } from "./actions";
 import { AdminSignIn } from "./sign-in";
-import { CycleEditor, type CycleBook, type CycleFields } from "./cycle-editor";
+import { CycleSection } from "./cycle-section";
 import { editorToken } from "./session";
 
 export const metadata: Metadata = {
@@ -18,8 +18,8 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 const sections = {
-  reader: "Book file",
   cycle: "Current Cycle",
+  reader: "Book file",
   books: "Books",
   blog: "Blog",
   programs: "Programs",
@@ -41,12 +41,9 @@ const setup = {
     "The site currently reads courses and lessons from the project’s content files. A course editor requires a Supabase schema and a connection to the Learn pages.",
 } as const;
 const notices: Record<string, string> = {
-  "cycle-image-invalid":
-    "Choose a JPG, PNG, or WebP image up to 4 MB, or enter an HTTPS image URL.",
-  "cycle-image-upload":
-    "The picture could not be uploaded. Try again or paste an HTTPS image URL.",
-  "cycle-image-setup":
-    "The cycle picture field is unavailable. Apply the reading cycle images migration in Supabase, then try again.",
+  "cycle-live":
+    "Saved. This is the current cycle on the website now. If the book is new, add its PDF in Book file.",
+  "cycle-draft": "Saved for later. Readers can’t see it yet.",
   signin: "Sign in with your staff account to continue.",
   role: "This account needs an editor or administrator role.",
   invalid: "Check the required fields, URL slug, and links.",
@@ -59,12 +56,8 @@ const notices: Record<string, string> = {
     "The book’s archive status could not be changed. Refresh and try again.",
   "book-in-use":
     "This book is linked to a published reading cycle. Change the book on that cycle or save the cycle as a draft before archiving this book.",
-  "cycle-book":
-    "Publish the selected book in Books before publishing this cycle.",
-  "cycle-save":
-    "The cycle could not be saved. Check that the slug is unique. If another cycle is current, mark it Completed before publishing a new current cycle.",
 };
-type Entry = CycleFields & {
+type Entry = {
   id: string;
   slug: string;
   title: string;
@@ -104,43 +97,37 @@ export default async function AdminPage({
     notice?: string;
     q?: string;
     status?: string;
+    cycle?: string;
   }>;
 }) {
   const query = await searchParams;
   // While the website uses its built-in pages, editing them here would change nothing.
   const editsPages = Boolean(contentSource());
-  const section = !editsPages
-    ? "reader"
-    : typeof query.section === "string" &&
-        Object.hasOwn(sections, query.section)
+  const shown = (key: string) =>
+    Object.hasOwn(sections, key) &&
+    (editsPages || key === "cycle" || key === "reader");
+  const section =
+    typeof query.section === "string" && shown(query.section)
       ? (query.section as keyof typeof sections)
-      : "books";
+      : "cycle";
+  // These two have their own forms instead of the list below.
+  const ownForm = section === "cycle" || section === "reader";
+  const chosenCycle =
+    typeof query.cycle === "string" && /^[a-z0-9-]{1,120}$/.test(query.cycle)
+      ? query.cycle
+      : undefined;
   const setupMessage =
     section === "shop" || section === "learn" ? setup[section] : null;
   const token = await editorToken();
   let entries: Entry[] = [];
-  let cycleBooks: CycleBook[] = [];
   let failed = false;
-  if (token && !setupMessage && section !== "reader") {
-    const table =
-      section === "blog"
-        ? "blog_posts"
-        : section === "cycle"
-          ? "reading_cycles"
-          : section;
+  if (token && !setupMessage && !ownForm) {
+    const table = section === "blog" ? "blog_posts" : section;
     try {
-      [entries, cycleBooks] = await Promise.all([
-        contentRequest<Entry[]>(
-          `/rest/v1/${table}?select=*&order=updated_at.desc`,
-          token,
-        ),
-        section === "cycle"
-          ? contentRequest<CycleBook[]>(
-              "/rest/v1/books?select=id,title,author,status,is_mock,approved_for_production&order=title,slug",
-              token,
-            )
-          : Promise.resolve([]),
-      ]);
+      entries = await contentRequest<Entry[]>(
+        `/rest/v1/${table}?select=*&order=updated_at.desc`,
+        token,
+      );
     } catch {
       failed = true;
     }
@@ -177,13 +164,6 @@ export default async function AdminPage({
     section === "books"
       ? entries.filter((item) => item.status === "archived").length
       : 0;
-  const current =
-    section === "cycle" &&
-    entries.find(
-      (item) =>
-        isPublished(item) &&
-        (item.status === "active" || item.status === "closing"),
-    );
   const notice =
     typeof query.notice === "string" && Object.hasOwn(notices, query.notice)
       ? notices[query.notice]
@@ -252,7 +232,7 @@ export default async function AdminPage({
                 <span className="font-display text-2xl">Workspace</span>
               </div>
               {Object.entries(sections)
-                .filter(([key]) => editsPages || key === "reader")
+                .filter(([key]) => shown(key))
                 .map(([key, label]) => (
                   <Link
                     key={key}
@@ -270,13 +250,6 @@ export default async function AdminPage({
                   <h2 className="font-display text-4xl sm:text-5xl">
                     {sections[section]}
                   </h2>
-                  {section === "cycle" && !failed && (
-                    <p className="text-ink/75 mt-2">
-                      {current
-                        ? `Current on the website · ${current.title}`
-                        : "Choose a published book and set its cycle to Current."}
-                    </p>
-                  )}
                 </div>
                 <Link
                   href={publicPages[section]}
@@ -285,7 +258,7 @@ export default async function AdminPage({
                   View on website
                 </Link>
               </div>
-              {!setupMessage && !failed && section !== "reader" && (
+              {!setupMessage && !failed && !ownForm && (
                 <dl
                   className={
                     section === "books"
@@ -329,7 +302,9 @@ export default async function AdminPage({
                 </dl>
               )}
               {section === "reader" && token ? (
-                <BookFileSection token={token} />
+                <BookFileSection token={token} chosen={chosenCycle} />
+              ) : section === "cycle" && token ? (
+                <CycleSection token={token} chosen={chosenCycle} />
               ) : setupMessage ? (
                 <section className="border-ink/15 bg-paper rounded-2xl border p-6">
                   <h3 className="font-display text-2xl">Editing setup</h3>
@@ -437,8 +412,6 @@ export default async function AdminPage({
                       This entry is no longer available. Select another entry or
                       create a new one.
                     </p>
-                  ) : section === "cycle" ? (
-                    <CycleEditor entry={entry} books={cycleBooks} />
                   ) : section === "books" && entry?.status === "archived" ? (
                     <form
                       action={changeBookArchive}
