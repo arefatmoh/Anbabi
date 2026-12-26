@@ -2,36 +2,47 @@
 
 import { useSyncExternalStore } from "react";
 
+import { currentPage, dayKey } from "@/lib/reader/counting";
+
 /**
  * Reader data saved on this device (localStorage). With an account, sync.ts
  * keeps the account copy in step.
- * Everything starts empty: points and achievements are only ever derived from
- * what the reader actually does here.
+ * Only what the reader did is stored; counting.ts works out points, streaks and
+ * badges from it.
  */
 
 export type TextSize = "sm" | "md" | "lg" | "xl";
 export type ReaderTheme = "paper" | "sepia" | "night";
 
-export type ActivityType =
-  | "check-in"
-  | "article-finished"
-  | "upload-added"
-  | "upload-finished";
-
-export type ActivityEntry = {
-  id: string;
-  type: ActivityType;
-  label: string;
-  href?: string;
-  at: string;
-  points: number;
-};
+/** Names for check-ins, kept so the history can say what was read. */
+export type ActivityEntry = { id: string; label: string };
 
 export type ReadingProgress = {
   title: string;
   progress: number;
   updatedAt: string;
   finishedAt?: string;
+  /** Time really spent reading it. */
+  seconds?: number;
+};
+
+/** A book read on paper or elsewhere: the page reached by the end of each day. */
+export type BookLog = {
+  title: string;
+  pages: number;
+  log: Record<string, number>;
+  updatedAt: string;
+  finishedAt?: string;
+};
+
+/** A bookmarked page and the reader's note. Kept when removed, so it stays removed on other devices. */
+export type Bookmark = { note: string; updatedAt: string; removed?: true };
+
+/** Where the reader is in a PDF, and the pages they marked (by PDF page). */
+export type BookPlace = {
+  page: number;
+  updatedAt: string;
+  marks: Record<string, Bookmark>;
 };
 
 export type ReaderState = {
@@ -41,18 +52,15 @@ export type ReaderState = {
   checkIns: Record<string, string>;
   articles: Record<string, ReadingProgress>;
   uploads: Record<string, ReadingProgress>;
+  books: Record<string, BookLog>;
+  places: Record<string, BookPlace>;
+  /** Seconds read per day, kept per device so two devices add up correctly. */
+  days: Record<string, Record<string, number>>;
   activity: ActivityEntry[];
 };
 
-export const POINTS: Record<ActivityType, number> = {
-  "check-in": 10,
-  "article-finished": 5,
-  "upload-added": 2,
-  "upload-finished": 15,
-};
-
 const STORAGE_KEY = "anbabi:reader:v1";
-const MAX_ACTIVITY = 200;
+const DEVICE_KEY = "anbabi:reader:device";
 
 export const emptyState: ReaderState = {
   version: 1,
@@ -61,6 +69,9 @@ export const emptyState: ReaderState = {
   checkIns: {},
   articles: {},
   uploads: {},
+  books: {},
+  places: {},
+  days: {},
   activity: [],
 };
 
@@ -136,82 +147,187 @@ export function useReaderState(): ReaderState {
   return useSyncExternalStore(subscribe, read, () => emptyState);
 }
 
-function makeEntry(
-  type: ActivityType,
-  label: string,
-  href?: string,
-): ActivityEntry {
+let device: string | undefined;
+
+function deviceId() {
+  if (device) return device;
+  try {
+    device = window.localStorage.getItem(DEVICE_KEY) ?? undefined;
+    if (!device) {
+      device = Math.random().toString(36).slice(2, 10);
+      window.localStorage.setItem(DEVICE_KEY, device);
+    }
+  } catch {
+    device = "visit";
+  }
+  return device;
+}
+
+function addSeconds(days: ReaderState["days"], seconds: number, now: Date) {
+  if (seconds <= 0) return days;
+  const day = dayKey(now);
+  const today = days[day] ?? {};
   return {
-    id: `${type}:${Date.now()}:${Math.random().toString(36).slice(2, 7)}`,
-    type,
-    label,
-    href,
-    at: new Date().toISOString(),
-    points: POINTS[type],
+    ...days,
+    [day]: { ...today, [deviceId()]: (today[deviceId()] ?? 0) + seconds },
   };
 }
 
-function withActivity(state: ReaderState, entry: ActivityEntry): ReaderState {
-  return { ...state, activity: [entry, ...state.activity].slice(0, MAX_ACTIVITY) };
+function placeOf(state: ReaderState, id: string): BookPlace {
+  return state.places[id] ?? { page: 1, updatedAt: "", marks: {} };
 }
 
 export const readerActions = {
   setName(name: string) {
-    update((state) => ({ ...state, profile: { ...state.profile, name: name.slice(0, 40) } }));
+    update((state) => ({
+      ...state,
+      profile: { ...state.profile, name: name.slice(0, 40) },
+    }));
   },
   setSettings(settings: Partial<ReaderState["settings"]>) {
-    update((state) => ({ ...state, settings: { ...state.settings, ...settings } }));
+    update((state) => ({
+      ...state,
+      settings: { ...state.settings, ...settings },
+    }));
   },
-  toggleCheckIn(stepId: string, label: string, href?: string) {
+  toggleCheckIn(stepId: string, label: string) {
     update((state) => {
+      const id = `check-in:${stepId}`;
       const checkIns = { ...state.checkIns };
+      const activity = state.activity.filter((entry) => entry.id !== id);
       if (checkIns[stepId]) {
         delete checkIns[stepId];
-        return { ...state, checkIns };
+        return { ...state, checkIns, activity };
       }
       checkIns[stepId] = new Date().toISOString();
-      return withActivity({ ...state, checkIns }, makeEntry("check-in", label, href));
+      return { ...state, checkIns, activity: [{ id, label }, ...activity] };
     });
   },
-  saveProgress(
+  /** Saves the page reached today. A lower page corrects an earlier mistake. */
+  logPage(slug: string, title: string, pages: number, page: number) {
+    update((state) => {
+      const previous = state.books[slug];
+      const reached = Math.min(pages, Math.max(0, Math.round(page)));
+      if (previous && reached === currentPage(previous)) return state;
+      const now = new Date();
+      const log = Object.fromEntries(
+        Object.entries(previous?.log ?? {}).map(([day, value]) => [
+          day,
+          Math.min(value, reached),
+        ]),
+      );
+      log[dayKey(now)] = reached;
+      return {
+        ...state,
+        books: {
+          ...state.books,
+          [slug]: {
+            title,
+            pages,
+            log,
+            updatedAt: now.toISOString(),
+            finishedAt:
+              reached >= pages
+                ? (previous?.finishedAt ?? now.toISOString())
+                : undefined,
+          },
+        },
+      };
+    });
+  },
+  /**
+   * Saves how far the reader is and the time they really spent. Reaching the
+   * end only counts as finished after `minSeconds` of reading.
+   */
+  recordReading(
     kind: "articles" | "uploads",
     id: string,
-    title: string,
-    progress: number,
-    href?: string,
+    reading: {
+      title: string;
+      progress: number;
+      seconds?: number;
+      minSeconds?: number;
+    },
   ) {
+    const { title, progress, seconds = 0, minSeconds = 0 } = reading;
     update((state) => {
       const previous = state[kind][id];
-      const clamped = Math.max(previous?.progress ?? 0, Math.min(1, Math.max(0, progress)));
-      const justFinished = clamped >= 0.97 && !previous?.finishedAt;
-      const now = new Date().toISOString();
-      const next: ReaderState = {
+      const clamped = Math.max(
+        previous?.progress ?? 0,
+        Math.min(1, Math.max(0, progress)),
+      );
+      const spent = (previous?.seconds ?? 0) + seconds;
+      const now = new Date();
+      const finished = clamped >= 0.97 && spent >= minSeconds;
+      return {
         ...state,
+        days: addSeconds(state.days, seconds, now),
         [kind]: {
           ...state[kind],
           [id]: {
             title,
-            progress: justFinished ? 1 : clamped,
-            updatedAt: now,
-            finishedAt: previous?.finishedAt ?? (justFinished ? now : undefined),
+            progress: finished ? 1 : clamped,
+            updatedAt: now.toISOString(),
+            finishedAt:
+              previous?.finishedAt ??
+              (finished ? now.toISOString() : undefined),
+            seconds: spent,
           },
         },
       };
-      if (!justFinished) return next;
-      return withActivity(
-        next,
-        makeEntry(kind === "articles" ? "article-finished" : "upload-finished", title, href),
-      );
     });
   },
-  recordUploadAdded(title: string) {
-    update((state) => withActivity(state, makeEntry("upload-added", title)));
+  /** Adds time spent in the cycle's book. */
+  addReadingTime(seconds: number) {
+    update((state) => ({
+      ...state,
+      days: addSeconds(state.days, seconds, new Date()),
+    }));
+  },
+  /** Remembers the open page, so the book opens there next time. */
+  setPlace(id: string, page: number) {
+    update((state) => {
+      const place = placeOf(state, id);
+      if (place.updatedAt && place.page === page) return state;
+      return {
+        ...state,
+        places: {
+          ...state.places,
+          [id]: { ...place, page, updatedAt: new Date().toISOString() },
+        },
+      };
+    });
+  },
+  /** Bookmarks a page with an optional note, or removes it with null. */
+  setBookmark(id: string, page: number, note: string | null) {
+    update((state) => {
+      const place = placeOf(state, id);
+      const updatedAt = new Date().toISOString();
+      return {
+        ...state,
+        places: {
+          ...state.places,
+          [id]: {
+            ...place,
+            marks: {
+              ...place.marks,
+              [page]:
+                note === null
+                  ? { note: "", updatedAt, removed: true }
+                  : { note: note.slice(0, 500), updatedAt },
+            },
+          },
+        },
+      };
+    });
   },
   forgetUpload(id: string) {
     update((state) => {
       const uploads = { ...state.uploads };
+      const places = { ...state.places };
       delete uploads[id];
-      return { ...state, uploads };
+      delete places[id];
+      return { ...state, uploads, places };
     });
   },
   reset() {
@@ -221,106 +337,3 @@ export const readerActions = {
     return JSON.stringify(read(), null, 2);
   },
 };
-
-/* ---------- Derived values ---------- */
-
-export function totalPoints(state: ReaderState) {
-  return state.activity.reduce((sum, entry) => sum + entry.points, 0);
-}
-
-function dayKey(date: Date) {
-  return `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
-}
-
-/** Consecutive days with at least one reading action, ending today or yesterday. */
-export function readingStreak(state: ReaderState) {
-  const days = new Set(state.activity.map((entry) => dayKey(new Date(entry.at))));
-  const cursor = new Date();
-  if (!days.has(dayKey(cursor))) cursor.setDate(cursor.getDate() - 1);
-  let streak = 0;
-  while (days.has(dayKey(cursor))) {
-    streak += 1;
-    cursor.setDate(cursor.getDate() - 1);
-  }
-  return streak;
-}
-
-export type Achievement = {
-  id: string;
-  title: string;
-  description: string;
-  earned: boolean;
-  progress: number;
-};
-
-export function achievements(state: ReaderState, cycleSteps: number): Achievement[] {
-  const checkIns = Object.keys(state.checkIns).length;
-  const finishedArticles = Object.values(state.articles).filter((a) => a.finishedAt).length;
-  const finishedUploads = Object.values(state.uploads).filter((u) => u.finishedAt).length;
-  const streak = readingStreak(state);
-  const ratio = (value: number, goal: number) => Math.min(1, value / goal);
-
-  return [
-    {
-      id: "first-check-in",
-      title: "First step",
-      description: "Check in to one week of the reading cycle.",
-      earned: checkIns >= 1,
-      progress: ratio(checkIns, 1),
-    },
-    {
-      id: "halfway",
-      title: "Halfway there",
-      description: "Check in to half of the current cycle.",
-      earned: cycleSteps > 0 && checkIns >= Math.ceil(cycleSteps / 2),
-      progress: cycleSteps > 0 ? ratio(checkIns, Math.ceil(cycleSteps / 2)) : 0,
-    },
-    {
-      id: "cycle-complete",
-      title: "Cycle complete",
-      description: "Check in to every week of the current cycle.",
-      earned: cycleSteps > 0 && checkIns >= cycleSteps,
-      progress: cycleSteps > 0 ? ratio(checkIns, cycleSteps) : 0,
-    },
-    {
-      id: "first-voice",
-      title: "Listener",
-      description: "Finish reading one article from the blog.",
-      earned: finishedArticles >= 1,
-      progress: ratio(finishedArticles, 1),
-    },
-    {
-      id: "three-voices",
-      title: "Circle regular",
-      description: "Finish three blog articles.",
-      earned: finishedArticles >= 3,
-      progress: ratio(finishedArticles, 3),
-    },
-    {
-      id: "streak-3",
-      title: "Three-day rhythm",
-      description: "Read on three days in a row.",
-      earned: streak >= 3,
-      progress: ratio(streak, 3),
-    },
-    {
-      id: "own-shelf",
-      title: "My own shelf",
-      description: "Finish a book you uploaded to your library.",
-      earned: finishedUploads >= 1,
-      progress: ratio(finishedUploads, 1),
-    },
-  ];
-}
-
-export function formatRelative(iso: string) {
-  const diff = Date.now() - new Date(iso).getTime();
-  const minutes = Math.round(diff / 60000);
-  if (minutes < 1) return "just now";
-  if (minutes < 60) return `${minutes} min ago`;
-  const hours = Math.round(minutes / 60);
-  if (hours < 24) return `${hours} h ago`;
-  const days = Math.round(hours / 24);
-  if (days < 7) return `${days} d ago`;
-  return new Date(iso).toLocaleDateString(undefined, { month: "short", day: "numeric" });
-}

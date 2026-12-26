@@ -144,3 +144,18 @@ export function tokenReader(token: string) {
     name: typeof name === "string" ? name.slice(0, 40) : "",
   };
 }
+
+/** Runs a request as the reader, renewing an expired token once. */
+export async function asReader(
+  run: (token: string, userId: string) => Promise<Response>,
+) {
+  let token = await readerToken();
+  if (!token) return null;
+  let response = await run(token, tokenReader(token).id);
+  if (response.status === 401) {
+    token = await readerToken(true);
+    if (!token) return null;
+    response = await run(token, tokenReader(token).id);
+  }
+  return { response, token, reader: tokenReader(token) };
+}

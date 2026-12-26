@@ -5,8 +5,8 @@ export function contentConfig() {
 }
 
 /**
- * Where page content and the staff dashboard connect. A production site keeps
- * its built-in pages unless CONTENT_SOURCE=database, so reader accounts can use
+ * Where page content connects. A production site keeps its built-in pages
+ * unless CONTENT_SOURCE=database, so reader accounts and book uploads can use
  * the project before its content is ready to replace them.
  */
 export function contentSource() {
@@ -21,7 +21,7 @@ export async function contentRequest<T>(
   token?: string,
   init?: RequestInit,
 ): Promise<T> {
-  const config = contentSource();
+  const config = contentConfig();
   if (!config) throw new Error("Connect Supabase to manage content.");
   const response = await fetch(config.url + path, {
     ...init,

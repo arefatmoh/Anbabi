@@ -75,6 +75,8 @@ export type ReadingCycle = {
   dateLabel: string;
   durationLabel: string;
   targetLabel: string;
+  /** Pages in the book. Lets readers log the page they reached. */
+  pageCount?: number;
   whySelected: string;
   readerFit: readonly string[];
   schedule: readonly ScheduleStep[];

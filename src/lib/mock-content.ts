@@ -230,6 +230,7 @@ export const mockCurrentCycle: ReadingCycle = {
   dateLabel: "Ends 15 Jan 2027 (ጥር 7)",
   durationLabel: "",
   targetLabel: "Finish all 320 pages",
+  pageCount: 320,
   whySelected: "",
   readerFit: [],
   schedule: [],
@@ -980,7 +981,7 @@ export const readerAccountPrivacySection: PolicyPageContent["sections"][number] 
   ],
   bullets: [
     "Your name and email address",
-    "Your check-ins, reading progress, points, and reading preferences",
+    "Your check-ins, the pages and time you read, your bookmarks and notes, and your reading preferences",
     "The titles of books you add yourself, but never the files, which stay on your device",
     "Small cookies that keep you logged in, and nothing for advertising",
   ],

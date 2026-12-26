@@ -1,5 +1,5 @@
 import { readerAccountsEnabled } from "@/lib/reader/account-config";
-import { readerToken, serviceFetch, tokenReader } from "@/lib/reader/session";
+import { asReader, serviceFetch } from "@/lib/reader/session";
 
 const MAX_BYTES = 390_000;
 
@@ -8,21 +8,6 @@ function reply(status: number, body: unknown = {}) {
     status,
     headers: { "Cache-Control": "private, no-store" },
   });
-}
-
-/** Runs a request as the reader, renewing an expired token once. */
-async function asReader(
-  run: (token: string, userId: string) => Promise<Response>,
-) {
-  let token = await readerToken();
-  if (!token) return null;
-  let response = await run(token, tokenReader(token).id);
-  if (response.status === 401) {
-    token = await readerToken(true);
-    if (!token) return null;
-    response = await run(token, tokenReader(token).id);
-  }
-  return { response, reader: tokenReader(token) };
 }
 
 export async function GET() {

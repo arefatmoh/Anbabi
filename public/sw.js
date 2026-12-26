@@ -90,6 +90,7 @@ self.addEventListener("fetch", (event) => {
     url.pathname.startsWith("/_next/static/") ||
     url.pathname.startsWith("/_next/image") ||
     url.pathname.startsWith("/assets/") ||
+    url.pathname.startsWith("/pdfjs/") ||
     /\.(?:woff2?|png|webp|avif|svg|jpg|jpeg)$/.test(url.pathname)
   ) {
     event.respondWith(cacheFirst(request));

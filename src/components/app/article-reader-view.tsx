@@ -1,9 +1,15 @@
 "use client";
 
 import Link from "next/link";
+import { useMemo } from "react";
 
 import { AppIcon } from "@/components/app/app-icons";
-import { ReaderFrame, useSavedReadingPosition, useScrollProgress } from "@/components/app/reader-frame";
+import {
+  ReaderFrame,
+  minReadingSeconds,
+  useSavedReadingPosition,
+  useScrollProgress,
+} from "@/components/app/reader-frame";
 import type { MockVoice } from "@/lib/content-types";
 
 export function ArticleReaderView({
@@ -14,13 +20,19 @@ export function ArticleReaderView({
   next: MockVoice | null;
 }) {
   const progress = useScrollProgress();
-  const href = `/app/read/${article.slug}`;
+  const minSeconds = useMemo(
+    () =>
+      minReadingSeconds(
+        article.sections.flatMap((section) => section.paragraphs),
+      ),
+    [article],
+  );
   const saved = useSavedReadingPosition({
     kind: "articles",
     id: article.slug,
     title: article.title,
-    href,
     progress,
+    minSeconds,
     ready: true,
   });
 
@@ -35,17 +47,30 @@ export function ArticleReaderView({
         <p className="text-brand-orange-deep text-xs font-bold tracking-[0.14em] uppercase">
           {article.category} · {article.readingTime}
         </p>
-        <h1 className="font-display mt-3 text-[2.1rem] leading-[1.08] sm:text-5xl">{article.title}</h1>
-        <p className="mt-4 text-lg leading-8 text-[var(--reader-muted)]">{article.subtitle}</p>
+        <h1 className="font-display mt-3 text-[2.1rem] leading-[1.08] sm:text-5xl">
+          {article.title}
+        </h1>
+        <p className="mt-4 text-lg leading-8 text-[var(--reader-muted)]">
+          {article.subtitle}
+        </p>
         <p className="mt-6 border-b border-[var(--reader-line)] pb-6 text-sm text-[var(--reader-muted)]">
-          By <span className="font-semibold text-[var(--reader-fg)]">{article.author}</span> · {article.publishedLabel}
+          By{" "}
+          <span className="font-semibold text-[var(--reader-fg)]">
+            {article.author}
+          </span>{" "}
+          · {article.publishedLabel}
         </p>
 
         <div className="reader-prose mt-8">
           {article.sections.map((section, index) => (
-            <section key={section.heading ?? index} className="mt-10 first:mt-0">
+            <section
+              key={section.heading ?? index}
+              className="mt-10 first:mt-0"
+            >
               {section.heading ? (
-                <h2 className="font-display mb-4 text-[1.5em] leading-tight">{section.heading}</h2>
+                <h2 className="font-display mb-4 text-[1.5em] leading-tight">
+                  {section.heading}
+                </h2>
               ) : null}
               {section.paragraphs.map((paragraph) => (
                 <p key={paragraph.slice(0, 48)}>{paragraph}</p>
@@ -62,9 +87,15 @@ export function ArticleReaderView({
         <footer className="mt-14 rounded-2xl border border-[var(--reader-line)] p-5 sm:p-6">
           <p className="flex items-center gap-2 text-sm font-bold">
             <AppIcon name="check" className="text-brand-orange size-5" />
-            {saved?.finishedAt ? "Finished. Added to your activity." : "Reach the end to mark this article as read."}
+            {saved?.finishedAt
+              ? "Finished. Added to your activity."
+              : progress >= 0.97
+                ? "Take your time. It counts once you have had time to read it."
+                : "Reach the end to mark this article as read."}
           </p>
-          <p className="mt-2 text-sm leading-6 text-[var(--reader-muted)]">{article.authorNote}</p>
+          <p className="mt-2 text-sm leading-6 text-[var(--reader-muted)]">
+            {article.authorNote}
+          </p>
           <div className="mt-5 flex flex-wrap gap-2">
             {next ? (
               <Link
