@@ -12,6 +12,7 @@ import {
   StatTile,
 } from "@/components/app/app-ui";
 import { PageLogCard } from "@/components/app/page-log-card";
+import { ReadBookLink } from "@/components/app/read-book-link";
 import type { HomeProgram, MockVoice, ReadingCycle } from "@/lib/content-types";
 import {
   achievements,
@@ -121,6 +122,7 @@ export function DashboardView({
                           .join(" · ")}
                 </p>
                 <div className="mt-5 flex flex-wrap gap-2">
+                  <ReadBookLink slug={cycle.book.slug} />
                   {nextStep ? (
                     <button
                       type="button"
@@ -176,7 +178,11 @@ export function DashboardView({
               label="Day streak"
             />
             <StatTile icon="book" value={totalPages(state)} label="Pages" />
-            <StatTile icon="clock" value={totalMinutes(state)} label="Minutes" />
+            <StatTile
+              icon="clock"
+              value={totalMinutes(state)}
+              label="Minutes"
+            />
           </div>
           <p className="text-ink/55 mt-4 text-xs leading-5">
             {signedIn ? "Saved to your account." : "Saved on this device."}{" "}

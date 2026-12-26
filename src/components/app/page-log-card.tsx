@@ -6,12 +6,7 @@ import type { FormEvent } from "react";
 import { AppIcon } from "@/components/app/app-icons";
 import { PanelTitle, ProgressBar } from "@/components/app/app-ui";
 import type { ReadingCycle } from "@/lib/content-types";
-import {
-  currentPage,
-  dayKey,
-  daysLeft,
-  pagesByDay,
-} from "@/lib/reader/counting";
+import { currentPage, dailyGoal } from "@/lib/reader/counting";
 import { readerActions, useReaderState } from "@/lib/reader/store";
 
 /** The reader's place in the cycle's book, for any copy: paper, phone or PDF. */
@@ -26,10 +21,7 @@ export function PageLogCard({ cycle }: { cycle: ReadingCycle }) {
   const book = state.books[slug];
   const page = currentPage(book);
   const finished = Boolean(book?.finishedAt);
-  const today = book ? (pagesByDay(book)[dayKey()] ?? 0) : 0;
-  const left = daysLeft(cycle.endDate ?? "");
-  // Measured from where today began, so the goal holds still while reading.
-  const goal = left > 0 ? Math.ceil((pages - page + today) / left) : 0;
+  const { today, goal, left } = dailyGoal(book, pages, cycle.endDate);
 
   const typed = draft === null ? page : Number(draft);
   const valid =

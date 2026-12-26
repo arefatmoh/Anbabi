@@ -171,7 +171,10 @@ export function AppShell({
   // null follows the screen size: icon rail on tablets, full sidebar on desktop.
   const [collapsed, setCollapsed] = useState<boolean | null>(null);
   const [scrolled, setScrolled] = useState(false);
-  const focusMode = pathname.startsWith("/app/read") || pathname.startsWith("/app/uploads/");
+  const focusMode =
+    pathname === "/app/book" ||
+    pathname.startsWith("/app/read") ||
+    pathname.startsWith("/app/uploads/");
 
   useEffect(() => {
     if (focusMode) return;

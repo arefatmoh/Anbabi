@@ -15,6 +15,11 @@ import {
   totalPoints,
 } from "../src/lib/reader/counting.ts";
 import { mergeReaderStates } from "../src/lib/reader/merge.ts";
+import {
+  countPage,
+  toBookPage,
+  toPdfPage,
+} from "../src/lib/reader/pdf-pages.ts";
 
 const empty = {
   version: 1,
@@ -24,6 +29,7 @@ const empty = {
   articles: {},
   uploads: {},
   books: {},
+  places: {},
   days: {},
   activity: [],
 };
@@ -186,4 +192,48 @@ test("days left include today, in Addis Ababa", () => {
     daysLeft("2027-01-15", Date.parse("2027-01-16T00:30:00+03:00")),
     0,
   );
+});
+
+test("PDF pages line up with the printed page numbers", () => {
+  const map = { pdfPages: 330, firstPage: 7, bookPages: 320 };
+  assert.deepEqual(
+    [1, 6, 7, 8, 330].map((page) => toBookPage(page, map)),
+    [0, 0, 1, 2, 320],
+  );
+  assert.deepEqual(
+    [0, 1, 320].map((page) => toPdfPage(page, map)),
+    [6, 7, 326],
+  );
+  assert.equal(toBookPage(329, { ...map, bookPages: 300 }), 300);
+});
+
+test("jumping ahead asks before counting", () => {
+  assert.equal(countPage(4, 4), "nothing");
+  assert.equal(countPage(9, 4), "count");
+  assert.equal(countPage(10, 4), "ask");
+});
+
+test("bookmarks merge across devices and stay removed", () => {
+  const mark = (note, at, removed) => ({
+    note,
+    updatedAt: `2026-12-26T${at}:00.000Z`,
+    ...(removed ? { removed } : {}),
+  });
+  const place = (page, at, marks) => ({
+    ...empty,
+    places: { b: { page, updatedAt: `2026-12-26T${at}:00.000Z`, marks } },
+  });
+  const phone = place(12, "10:00", {
+    3: mark("old", "09:00"),
+    5: mark("mine", "09:30"),
+  });
+  const laptop = place(9, "09:00", {
+    3: mark("", "09:45", true),
+    7: mark("x", "08:00"),
+  });
+  const merged = mergeReaderStates(phone, laptop).places.b;
+  assert.equal(merged.page, 12);
+  assert.equal(merged.marks[3].removed, true);
+  assert.deepEqual(Object.keys(merged.marks), ["3", "5", "7"]);
+  assert.deepEqual(mergeReaderStates(laptop, phone).places.b, merged);
 });

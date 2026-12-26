@@ -17,6 +17,10 @@ export type AppIconName =
   | "install"
   | "close"
   | "clock"
+  | "bookmark"
+  | "list"
+  | "plus"
+  | "minus"
   | "flame"
   | "star"
   | "text"
@@ -39,6 +43,10 @@ const paths: Record<AppIconName, string> = {
   check: "m5 12.5 4.5 4.5L19 7.5",
   install: "M12 3.5v11M7.5 10 12 14.5 16.5 10M5 20.5h14",
   close: "m6 6 12 12M18 6 6 18",
+  bookmark: "M7 4.5h10v15.5l-5-3.8-5 3.8V4.5Z",
+  list: "M9 6.5h11M9 12h11M9 17.5h11M4.5 6.5h.01M4.5 12h.01M4.5 17.5h.01",
+  plus: "M12 5.5v13M5.5 12h13",
+  minus: "M5.5 12h13",
   clock: "M12 7v5l3.5 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z",
   flame: "M12 21c-3.6 0-6-2.4-6-5.6 0-3.4 2.6-5.2 3.4-8.4.9 1.6 1.6 2.4 2.6 3 .3-2.3 1.4-4.6 3.4-6.5.2 3 2.6 5.3 2.6 9.6 0 4.6-2.4 7.9-6 7.9Z",
   star: "m12 3.5 2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.8L12 3.5Z",

@@ -629,6 +629,16 @@ select {
   --reader-line: rgb(236 230 220 / 14%);
 }
 
+.reader[data-theme="sepia"] .reader-sheet canvas { filter: sepia(0.45) brightness(0.98); }
+.reader[data-theme="night"] .reader-sheet canvas { filter: invert(0.9) hue-rotate(180deg); }
+
+.reader-slider { appearance: none; background: transparent; cursor: pointer; }
+.reader-slider::-webkit-slider-runnable-track { height: 6px; border-radius: 99px; background: var(--reader-line); }
+.reader-slider::-moz-range-track { height: 6px; border-radius: 99px; background: var(--reader-line); }
+.reader-slider::-webkit-slider-thumb { appearance: none; width: 22px; height: 22px; margin-top: -8px; border-radius: 99px; background: var(--color-brand-orange); }
+.reader-slider::-moz-range-thumb { width: 22px; height: 22px; border: 0; border-radius: 99px; background: var(--color-brand-orange); }
+.reader-slider:focus-visible { outline: 3px solid var(--color-brand-orange); outline-offset: -8px; border-radius: 99px; }
+
 .reader-prose {
   font-size: var(--reader-size, 1.125rem);
   line-height: 1.85;

@@ -9,6 +9,7 @@ import {
   ProgressRing,
 } from "@/components/app/app-ui";
 import { PageLogCard } from "@/components/app/page-log-card";
+import { ReadBookLink } from "@/components/app/read-book-link";
 import type { ReadingCycle } from "@/lib/content-types";
 import { siteConfig } from "@/lib/site";
 import { readerActions, useReaderState } from "@/lib/reader/store";
@@ -41,6 +42,9 @@ export function CycleView({ cycle }: { cycle: ReadingCycle }) {
             <p className="text-ink/72 mt-3 text-sm leading-6">
               {cycle.shortDescription}
             </p>
+            <div className="mt-4 empty:hidden">
+              <ReadBookLink slug={cycle.book.slug} />
+            </div>
           </div>
         </header>
 

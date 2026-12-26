@@ -2,7 +2,12 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { assets } from "@/lib/assets";
-import { contentSource, contentRequest } from "@/lib/content/supabase";
+import {
+  contentConfig,
+  contentRequest,
+  contentSource,
+} from "@/lib/content/supabase";
+import { BookFileSection } from "./book-file-section";
 import { changeBookArchive, signOut, saveContent } from "./actions";
 import { AdminSignIn } from "./sign-in";
 import { CycleEditor, type CycleBook, type CycleFields } from "./cycle-editor";
@@ -13,6 +18,7 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 const sections = {
+  reader: "Book file",
   cycle: "Current Cycle",
   books: "Books",
   blog: "Blog",
@@ -21,6 +27,7 @@ const sections = {
   learn: "Learn",
 } as const;
 const publicPages = {
+  reader: "/app/book",
   cycle: "/current-cycle",
   books: "/books",
   blog: "/voices",
@@ -100,8 +107,12 @@ export default async function AdminPage({
   }>;
 }) {
   const query = await searchParams;
-  const section =
-    typeof query.section === "string" && Object.hasOwn(sections, query.section)
+  // While the website uses its built-in pages, editing them here would change nothing.
+  const editsPages = Boolean(contentSource());
+  const section = !editsPages
+    ? "reader"
+    : typeof query.section === "string" &&
+        Object.hasOwn(sections, query.section)
       ? (query.section as keyof typeof sections)
       : "books";
   const setupMessage =
@@ -110,7 +121,7 @@ export default async function AdminPage({
   let entries: Entry[] = [];
   let cycleBooks: CycleBook[] = [];
   let failed = false;
-  if (token && !setupMessage) {
+  if (token && !setupMessage && section !== "reader") {
     const table =
       section === "blog"
         ? "blog_posts"
@@ -177,7 +188,7 @@ export default async function AdminPage({
     typeof query.notice === "string" && Object.hasOwn(notices, query.notice)
       ? notices[query.notice]
       : null;
-  const configured = Boolean(contentSource());
+  const configured = Boolean(contentConfig());
   if (configured && !token) return <AdminSignIn notice={notice} />;
 
   return (
@@ -240,16 +251,18 @@ export default async function AdminPage({
                 />
                 <span className="font-display text-2xl">Workspace</span>
               </div>
-              {Object.entries(sections).map(([key, label]) => (
-                <Link
-                  key={key}
-                  href={`/admin?section=${key}`}
-                  aria-current={section === key ? "page" : undefined}
-                  className="aria-[current=page]:bg-peach aria-[current=page]:text-ink flex min-h-11 items-center rounded-xl px-4 py-2 text-sm font-bold hover:bg-white/10"
-                >
-                  {label}
-                </Link>
-              ))}
+              {Object.entries(sections)
+                .filter(([key]) => editsPages || key === "reader")
+                .map(([key, label]) => (
+                  <Link
+                    key={key}
+                    href={`/admin?section=${key}`}
+                    aria-current={section === key ? "page" : undefined}
+                    className="aria-[current=page]:bg-peach aria-[current=page]:text-ink flex min-h-11 items-center rounded-xl px-4 py-2 text-sm font-bold hover:bg-white/10"
+                  >
+                    {label}
+                  </Link>
+                ))}
             </nav>
             <div className="min-w-0">
               <div className="bg-peach mb-5 flex flex-wrap items-center justify-between gap-4 rounded-2xl p-5 sm:p-7">
@@ -272,7 +285,7 @@ export default async function AdminPage({
                   View on website
                 </Link>
               </div>
-              {!setupMessage && !failed && (
+              {!setupMessage && !failed && section !== "reader" && (
                 <dl
                   className={
                     section === "books"
@@ -315,7 +328,9 @@ export default async function AdminPage({
                   ))}
                 </dl>
               )}
-              {setupMessage ? (
+              {section === "reader" && token ? (
+                <BookFileSection token={token} />
+              ) : setupMessage ? (
                 <section className="border-ink/15 bg-paper rounded-2xl border p-6">
                   <h3 className="font-display text-2xl">Editing setup</h3>
                   <p className="text-ink/75 mt-2 max-w-xl">{setupMessage}</p>

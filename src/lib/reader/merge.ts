@@ -53,6 +53,29 @@ function mergeBooks(
   return merged;
 }
 
+/** The newest place wins, and the newest version of each bookmark. */
+function mergePlaces(
+  saved: ReaderState["places"],
+  local: ReaderState["places"],
+): ReaderState["places"] {
+  const merged = { ...saved };
+  for (const [id, mine] of Object.entries(local)) {
+    const theirs = merged[id];
+    if (!theirs) {
+      merged[id] = mine;
+      continue;
+    }
+    const marks = { ...theirs.marks };
+    for (const [page, mark] of Object.entries(mine.marks))
+      if (!marks[page] || marks[page].updatedAt < mark.updatedAt)
+        marks[page] = mark;
+    const { page, updatedAt } =
+      theirs.updatedAt > mine.updatedAt ? theirs : mine;
+    merged[id] = { page, updatedAt, marks };
+  }
+  return merged;
+}
+
 /** Each device only ever raises its own count, so the larger number is newer. */
 function mergeDays(
   saved: ReaderState["days"],
@@ -99,6 +122,7 @@ export function mergeReaderStates(
     articles: mergeProgress(saved.articles, local.articles),
     uploads: mergeProgress(saved.uploads, local.uploads),
     books: mergeBooks(saved.books, local.books),
+    places: mergePlaces(saved.places, local.places),
     days: mergeDays(saved.days, local.days),
     activity: [
       ...saved.activity,

@@ -135,3 +135,16 @@ setting it:
 Progress lives in `reader_states`, one row per reader. Row policies let only its
 owner read it. Readers delete their account in Profile; staff accounts are
 refused there.
+
+## Reading cycle book files
+
+Migration `006_cycle_book_files.sql` adds the private `cycle-books` storage
+bucket and the `book_files` table. Staff upload the current cycle's PDF at
+`/admin` (Book file), and logged-in readers open it at `/app/book`.
+
+- Requires migrations `001`, `002`, and `005`, and reader accounts switched on.
+- `/admin` needs an account whose `profiles.role` is `editor`, `admin`, or
+  `super_admin`. It shows only Book file unless `CONTENT_SOURCE=database`.
+- Files are never public. Readers get a link that expires after an hour, and
+  the app keeps one copy on the device until the reader logs out.
+- Upload a book only when its author or publisher allows sharing it.

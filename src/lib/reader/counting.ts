@@ -335,3 +335,19 @@ export function formatDay(day: string, today = dayKey()) {
     day: "numeric",
   });
 }
+
+/**
+ * Pages to read today to finish in time. Measured from where today began, so
+ * the goal holds still while reading.
+ */
+export function dailyGoal(
+  book: BookLog | undefined,
+  pages: number,
+  endDate?: string,
+) {
+  const left = daysLeft(endDate ?? "");
+  const today = book ? (pagesByDay(book)[dayKey()] ?? 0) : 0;
+  const goal =
+    left > 0 ? Math.ceil((pages - currentPage(book) + today) / left) : 0;
+  return { today, goal, left };
+}

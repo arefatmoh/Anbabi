@@ -1,5 +1,6 @@
 "use client";
 
+import { forgetBooks } from "@/lib/reader/cycle-book";
 import { useSyncExternalStore } from "react";
 
 import {
@@ -247,5 +248,6 @@ export function forgetReader() {
   timer = undefined;
   writeMeta(null);
   replaceState(emptyState);
+  void forgetBooks();
   publish(signedOut);
 }

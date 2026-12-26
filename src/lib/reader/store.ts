@@ -35,6 +35,16 @@ export type BookLog = {
   finishedAt?: string;
 };
 
+/** A bookmarked page and the reader's note. Kept when removed, so it stays removed on other devices. */
+export type Bookmark = { note: string; updatedAt: string; removed?: true };
+
+/** Where the reader is in a PDF, and the pages they marked (by PDF page). */
+export type BookPlace = {
+  page: number;
+  updatedAt: string;
+  marks: Record<string, Bookmark>;
+};
+
 export type ReaderState = {
   version: 1;
   profile: { name: string };
@@ -43,6 +53,7 @@ export type ReaderState = {
   articles: Record<string, ReadingProgress>;
   uploads: Record<string, ReadingProgress>;
   books: Record<string, BookLog>;
+  places: Record<string, BookPlace>;
   /** Seconds read per day, kept per device so two devices add up correctly. */
   days: Record<string, Record<string, number>>;
   activity: ActivityEntry[];
@@ -59,6 +70,7 @@ export const emptyState: ReaderState = {
   articles: {},
   uploads: {},
   books: {},
+  places: {},
   days: {},
   activity: [],
 };
@@ -151,6 +163,20 @@ function deviceId() {
   return device;
 }
 
+function addSeconds(days: ReaderState["days"], seconds: number, now: Date) {
+  if (seconds <= 0) return days;
+  const day = dayKey(now);
+  const today = days[day] ?? {};
+  return {
+    ...days,
+    [day]: { ...today, [deviceId()]: (today[deviceId()] ?? 0) + seconds },
+  };
+}
+
+function placeOf(state: ReaderState, id: string): BookPlace {
+  return state.places[id] ?? { page: 1, updatedAt: "", marks: {} };
+}
+
 export const readerActions = {
   setName(name: string) {
     update((state) => ({
@@ -233,20 +259,9 @@ export const readerActions = {
       const spent = (previous?.seconds ?? 0) + seconds;
       const now = new Date();
       const finished = clamped >= 0.97 && spent >= minSeconds;
-      const day = dayKey(now);
-      const today = state.days[day] ?? {};
       return {
         ...state,
-        days:
-          seconds > 0
-            ? {
-                ...state.days,
-                [day]: {
-                  ...today,
-                  [deviceId()]: (today[deviceId()] ?? 0) + seconds,
-                },
-              }
-            : state.days,
+        days: addSeconds(state.days, seconds, now),
         [kind]: {
           ...state[kind],
           [id]: {
@@ -262,11 +277,57 @@ export const readerActions = {
       };
     });
   },
+  /** Adds time spent in the cycle's book. */
+  addReadingTime(seconds: number) {
+    update((state) => ({
+      ...state,
+      days: addSeconds(state.days, seconds, new Date()),
+    }));
+  },
+  /** Remembers the open page, so the book opens there next time. */
+  setPlace(id: string, page: number) {
+    update((state) => {
+      const place = placeOf(state, id);
+      if (place.updatedAt && place.page === page) return state;
+      return {
+        ...state,
+        places: {
+          ...state.places,
+          [id]: { ...place, page, updatedAt: new Date().toISOString() },
+        },
+      };
+    });
+  },
+  /** Bookmarks a page with an optional note, or removes it with null. */
+  setBookmark(id: string, page: number, note: string | null) {
+    update((state) => {
+      const place = placeOf(state, id);
+      const updatedAt = new Date().toISOString();
+      return {
+        ...state,
+        places: {
+          ...state.places,
+          [id]: {
+            ...place,
+            marks: {
+              ...place.marks,
+              [page]:
+                note === null
+                  ? { note: "", updatedAt, removed: true }
+                  : { note: note.slice(0, 500), updatedAt },
+            },
+          },
+        },
+      };
+    });
+  },
   forgetUpload(id: string) {
     update((state) => {
       const uploads = { ...state.uploads };
+      const places = { ...state.places };
       delete uploads[id];
-      return { ...state, uploads };
+      delete places[id];
+      return { ...state, uploads, places };
     });
   },
   reset() {

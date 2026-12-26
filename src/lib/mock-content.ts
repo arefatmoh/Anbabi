@@ -981,7 +981,7 @@ export const readerAccountPrivacySection: PolicyPageContent["sections"][number] 
   ],
   bullets: [
     "Your name and email address",
-    "Your check-ins, the pages and time you read, and your reading preferences",
+    "Your check-ins, the pages and time you read, your bookmarks and notes, and your reading preferences",
     "The titles of books you add yourself, but never the files, which stay on your device",
     "Small cookies that keep you logged in, and nothing for advertising",
   ],

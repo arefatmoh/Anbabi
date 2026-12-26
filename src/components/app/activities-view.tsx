@@ -253,9 +253,9 @@ export function ActivitiesView({ cycle }: { cycle: CycleGoal }) {
           </ul>
           <p className="text-ink/60 mt-3 text-xs leading-5">
             Time counts only while you are really reading: the timer stops when
-            you leave the app or stop moving for two minutes. Up to{" "}
-            {POINTS.maxPagesPerDay} pages and {POINTS.maxMinutePointsPerDay}{" "}
-            time points count each day.
+            you leave the app or stop turning pages or scrolling for a few
+            minutes. Up to {POINTS.maxPagesPerDay} pages and{" "}
+            {POINTS.maxMinutePointsPerDay} time points count each day.
           </p>
         </section>
       </aside>
