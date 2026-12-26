@@ -8,7 +8,7 @@ import type { BookLog, ReaderState } from "@/lib/reader/store";
 
 export const POINTS = {
   page: 1,
-  /** One point for every two minutes of reading in the app. */
+  /** One point for every two minutes with articles and added books. */
   minutesPerPoint: 2,
   checkIn: 10,
   article: 5,
@@ -21,6 +21,9 @@ export const POINTS = {
 
 /** Five minutes in the app makes a reading day. */
 export const READING_DAY_SECONDS = 300;
+
+/** Marks time spent in the cycle's book, kept apart from other reading. */
+export const BOOK_TIME = ":book";
 
 const pad = (value: number) => String(value).padStart(2, "0");
 
@@ -54,6 +57,18 @@ export function pagesByDay(book: BookLog): Record<string, number> {
 
 export function secondsOn(state: ReaderState, day: string) {
   return Object.values(state.days[day] ?? {}).reduce((sum, s) => sum + s, 0);
+}
+
+/**
+ * Time that earns points. The cycle's book earns by the page, the same for a
+ * soft and a hard copy, so its time adds no points on top.
+ */
+function pointSecondsOn(state: ReaderState, day: string) {
+  return Object.entries(state.days[day] ?? {}).reduce(
+    (sum, [device, seconds]) =>
+      device.endsWith(BOOK_TIME) ? sum : sum + seconds,
+    0,
+  );
 }
 
 export type HistoryEntry = {
@@ -100,7 +115,7 @@ export function history(state: ReaderState): HistoryEntry[] {
       label: `Read for ${minutes} min in the app`,
       points: Math.min(
         POINTS.maxMinutePointsPerDay,
-        Math.floor(minutes / POINTS.minutesPerPoint),
+        Math.floor(pointSecondsOn(state, day) / 60 / POINTS.minutesPerPoint),
       ),
     });
   }

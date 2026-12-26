@@ -5,9 +5,16 @@ import type { FormEvent } from "react";
 
 import { AppIcon } from "@/components/app/app-icons";
 import { PanelTitle, ProgressBar } from "@/components/app/app-ui";
+import { ReadingPledge, bookCopies } from "@/components/app/reading-pledge";
 import type { ReadingCycle } from "@/lib/content-types";
-import { currentPage, dailyGoal } from "@/lib/reader/counting";
+import { POINTS, currentPage, dailyGoal } from "@/lib/reader/counting";
+import { useCanReadBook } from "@/lib/reader/cycle-book";
+import { useOnline } from "@/lib/reader/online";
 import { readerActions, useReaderState } from "@/lib/reader/store";
+import { cn } from "@/lib/utils";
+
+/** More than this at once is usually a typing mistake. */
+const BIG_STEP = 40;
 
 /** The reader's place in the cycle's book, for any copy: paper, phone or PDF. */
 export function PageLogCard({ cycle }: { cycle: ReadingCycle }) {
@@ -15,8 +22,19 @@ export function PageLogCard({ cycle }: { cycle: ReadingCycle }) {
   const inputId = useId();
   const [draft, setDraft] = useState<string | null>(null);
   const { slug, title } = cycle.book;
+  const inApp = useCanReadBook(slug);
+  const online = useOnline();
   const pages = cycle.pageCount ?? 0;
   if (!pages) return null;
+
+  const copy = state.pledges[slug]?.copy;
+  if (!copy)
+    return (
+      <section className="app-card p-5 sm:p-6">
+        <PanelTitle title="Start this book" className="mb-3" />
+        <ReadingPledge slug={slug} />
+      </section>
+    );
 
   const book = state.books[slug];
   const page = currentPage(book);
@@ -27,6 +45,8 @@ export function PageLogCard({ cycle }: { cycle: ReadingCycle }) {
   const valid =
     draft !== "" && Number.isInteger(typed) && typed >= 0 && typed <= pages;
   const changed = draft !== null && valid && typed !== page;
+
+  const big = changed && typed - page > BIG_STEP;
 
   function add(count: number) {
     setDraft(String(Math.min(pages, (valid ? typed : page) + count)));
@@ -44,6 +64,33 @@ export function PageLogCard({ cycle }: { cycle: ReadingCycle }) {
       <PanelTitle
         title={finished ? "You finished the book!" : "What page are you on?"}
       />
+      <div
+        role="group"
+        aria-label="The copy I read"
+        className="bg-ink/6 mt-3 grid grid-cols-2 gap-1 rounded-full p-1"
+      >
+        {bookCopies.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            aria-pressed={copy === item.id}
+            onClick={() => {
+              if (copy !== item.id) readerActions.pledge(slug, item.id);
+            }}
+            className={cn(
+              "focus-visible:outline-brand-orange min-h-10 rounded-full text-sm font-bold focus-visible:outline-3",
+              copy === item.id ? "bg-white shadow-sm" : "text-ink/65",
+            )}
+          >
+            {item.label}
+          </button>
+        ))}
+      </div>
+      <p className="text-ink/70 mt-2 text-sm leading-6">
+        {copy === "soft" && inApp
+          ? "Pages count by themselves while you read in the app, even without internet."
+          : "Enter the page you reached each time you read."}
+      </p>
       <div className="mt-4 flex items-baseline justify-between gap-3">
         <p className="text-sm font-semibold">
           <span className="font-display text-3xl tabular-nums">{page}</span>{" "}
@@ -102,7 +149,7 @@ export function PageLogCard({ cycle }: { cycle: ReadingCycle }) {
           className="bg-brand-orange hover:bg-brand-orange-deep focus-visible:outline-brand-orange inline-flex h-12 grow items-center justify-center gap-2 rounded-full px-6 text-sm font-bold text-white transition focus-visible:outline-3 focus-visible:outline-offset-2 disabled:opacity-45 sm:grow-0"
         >
           <AppIcon name="check" className="size-4" />
-          Save my page
+          {big ? "Yes, I read them" : "Save my page"}
         </button>
       </form>
       {!valid ? (
@@ -113,7 +160,18 @@ export function PageLogCard({ cycle }: { cycle: ReadingCycle }) {
         <p className="text-ink/70 mt-2 text-sm">
           This corrects your page from {page} to {typed}.
         </p>
+      ) : big ? (
+        <p role="status" className="mt-2 text-sm font-semibold">
+          That is {typed - page} pages. Did you really read them all? Up to{" "}
+          {POINTS.maxPagesPerDay} pages a day earn points.
+        </p>
       ) : null}
+      {online ? null : (
+        <p role="status" className="text-ink/70 mt-3 text-sm">
+          You’re offline. Your pages are kept on this device and join your
+          account when you’re back online.
+        </p>
+      )}
     </section>
   );
 }

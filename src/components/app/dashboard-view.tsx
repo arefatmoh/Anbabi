@@ -362,7 +362,8 @@ export function DashboardView({
                       {entry.label}
                     </span>
                     <span className="text-ink/55 text-xs">
-                      +{entry.points} pts · {formatDay(entry.day)}
+                      {entry.points > 0 ? `+${entry.points} pts · ` : ""}
+                      {formatDay(entry.day)}
                     </span>
                   </span>
                 </li>

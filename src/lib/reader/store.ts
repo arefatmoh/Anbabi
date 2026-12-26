@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 
-import { currentPage, dayKey } from "@/lib/reader/counting";
+import { BOOK_TIME, currentPage, dayKey } from "@/lib/reader/counting";
 import { MAX_HIGHLIGHTS, covers, highlightsOn } from "@/lib/reader/highlight";
 import type { Highlight, Highlights } from "@/lib/reader/highlight";
 
@@ -48,6 +48,11 @@ export type BookPlace = {
   highlights?: Highlights;
 };
 
+export type BookCopy = "soft" | "hard";
+
+/** The reader's promise to read a book seriously, and which copy they read. */
+export type Pledge = { copy: BookCopy; at: string; updatedAt: string };
+
 export type ReaderState = {
   version: 1;
   profile: { name: string };
@@ -57,6 +62,7 @@ export type ReaderState = {
   uploads: Record<string, ReadingProgress>;
   books: Record<string, BookLog>;
   places: Record<string, BookPlace>;
+  pledges: Record<string, Pledge>;
   /** Seconds read per day, kept per device so two devices add up correctly. */
   days: Record<string, Record<string, number>>;
   activity: ActivityEntry[];
@@ -74,6 +80,7 @@ export const emptyState: ReaderState = {
   uploads: {},
   books: {},
   places: {},
+  pledges: {},
   days: {},
   activity: [],
 };
@@ -166,13 +173,18 @@ function deviceId() {
   return device;
 }
 
-function addSeconds(days: ReaderState["days"], seconds: number, now: Date) {
+function addSeconds(
+  days: ReaderState["days"],
+  seconds: number,
+  now: Date,
+  key = deviceId(),
+) {
   if (seconds <= 0) return days;
   const day = dayKey(now);
   const today = days[day] ?? {};
   return {
     ...days,
-    [day]: { ...today, [deviceId()]: (today[deviceId()] ?? 0) + seconds },
+    [day]: { ...today, [key]: (today[key] ?? 0) + seconds },
   };
 }
 
@@ -280,11 +292,27 @@ export const readerActions = {
       };
     });
   },
-  /** Adds time spent in the cycle's book. */
+  /** Saves the promise, or changes the copy later on. */
+  pledge(slug: string, copy: BookCopy) {
+    update((state) => {
+      const now = new Date().toISOString();
+      const at = state.pledges[slug]?.at ?? now;
+      return {
+        ...state,
+        pledges: { ...state.pledges, [slug]: { copy, at, updatedAt: now } },
+      };
+    });
+  },
+  /** Adds time spent in the cycle's book, whose pages already earn points. */
   addReadingTime(seconds: number) {
     update((state) => ({
       ...state,
-      days: addSeconds(state.days, seconds, new Date()),
+      days: addSeconds(
+        state.days,
+        seconds,
+        new Date(),
+        `${deviceId()}${BOOK_TIME}`,
+      ),
     }));
   },
   /** Remembers the open page, so the book opens there next time. */

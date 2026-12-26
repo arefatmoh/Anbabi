@@ -95,6 +95,24 @@ function mergePlaces(
   return merged;
 }
 
+/** The newest choice of copy, with the date of the first promise. */
+function mergePledges(
+  saved: ReaderState["pledges"],
+  local: ReaderState["pledges"],
+): ReaderState["pledges"] {
+  const merged = { ...saved };
+  for (const [slug, mine] of Object.entries(local)) {
+    const theirs = merged[slug];
+    merged[slug] = theirs
+      ? {
+          ...(theirs.updatedAt > mine.updatedAt ? theirs : mine),
+          at: theirs.at < mine.at ? theirs.at : mine.at,
+        }
+      : mine;
+  }
+  return merged;
+}
+
 /** Each device only ever raises its own count, so the larger number is newer. */
 function mergeDays(
   saved: ReaderState["days"],
@@ -142,6 +160,7 @@ export function mergeReaderStates(
     uploads: mergeProgress(saved.uploads, local.uploads),
     books: mergeBooks(saved.books, local.books),
     places: mergePlaces(saved.places, local.places),
+    pledges: mergePledges(saved.pledges, local.pledges),
     days: mergeDays(saved.days, local.days),
     activity: [
       ...saved.activity,

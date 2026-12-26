@@ -3,6 +3,7 @@
 import Link from "next/link";
 
 import { AppIcon } from "@/components/app/app-icons";
+import { PAGE_SECONDS } from "@/lib/reader/pdf-pages";
 import {
   EmptyNote,
   PanelTitle,
@@ -28,9 +29,9 @@ import { cn } from "@/lib/utils";
 const HISTORY_LINES = 60;
 
 const pointRules = [
-  { label: "Each new page of the current book", points: `+${POINTS.page}` },
+  { label: "Each new page, in a soft or hard copy", points: `+${POINTS.page}` },
   {
-    label: `Every ${POINTS.minutesPerPoint} minutes reading in the app`,
+    label: `Every ${POINTS.minutesPerPoint} minutes with articles or added books`,
     points: "+1",
   },
   { label: "Finish the current book", points: `+${POINTS.cycleBook}` },
@@ -224,7 +225,7 @@ export function ActivitiesView({ cycle }: { cycle: CycleGoal }) {
               {shown.map((entry) => (
                 <li key={entry.id} className="flex gap-3 text-sm">
                   <span className="text-brand-orange-deep w-12 shrink-0 font-bold tabular-nums">
-                    +{entry.points}
+                    {entry.points > 0 ? `+${entry.points}` : "–"}
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block font-semibold">{entry.label}</span>
@@ -252,9 +253,11 @@ export function ActivitiesView({ cycle }: { cycle: CycleGoal }) {
             ))}
           </ul>
           <p className="text-ink/60 mt-3 text-xs leading-5">
-            Time counts only while you are really reading: the timer stops when
-            you leave the app or stop turning pages or scrolling for a few
-            minutes. Up to {POINTS.maxPagesPerDay} pages and{" "}
+            Pages earn the same in a soft or hard copy. In the app a page counts
+            after about {PAGE_SECONDS} seconds of reading, so flicking through
+            adds nothing. Time counts only while you are really reading: the
+            timer stops when you leave the app or stop turning pages or
+            scrolling for a few minutes. Up to {POINTS.maxPagesPerDay} pages and{" "}
             {POINTS.maxMinutePointsPerDay} time points count each day.
           </p>
         </section>

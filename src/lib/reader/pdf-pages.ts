@@ -16,16 +16,29 @@ export function toPdfPage(bookPage: number, map: PageMap) {
   return Math.min(map.pdfPages, Math.max(1, bookPage + map.firstPage - 1));
 }
 
-/** Seconds on a page before it can count as read. */
-export const PAGE_SECONDS = 8;
+/** The least time a page of print really takes. */
+export const PAGE_SECONDS = 20;
+/** Resting on one page says nothing about the others. */
+const MAX_PAGE_SECONDS = 60;
 /** Moving on by up to this many pages is normal reading; more is a jump. */
 const NORMAL_STEP = 5;
 
 /**
- * What to do once a page has been open long enough: count it, ask first
- * because the reader jumped ahead, or nothing because it is already counted.
+ * What to do with the open page: count it, ask first because the reader jumped
+ * ahead, wait until enough time was spent, or nothing because it is already
+ * counted. `spent` has the seconds on each printed page in this sitting.
  */
-export function countPage(reached: number, counted: number) {
+export function countPage(
+  reached: number,
+  counted: number,
+  spent: ReadonlyMap<number, number>,
+) {
   if (reached <= counted) return "nothing";
-  return reached - counted <= NORMAL_STEP ? "count" : "ask";
+  if ((spent.get(reached) ?? 0) < PAGE_SECONDS) return "wait";
+  const pages = reached - counted;
+  if (pages > NORMAL_STEP) return "ask";
+  let seconds = 0;
+  for (let page = counted + 1; page <= reached; page++)
+    seconds += Math.min(MAX_PAGE_SECONDS, spent.get(page) ?? 0);
+  return seconds >= pages * PAGE_SECONDS ? "count" : "wait";
 }
