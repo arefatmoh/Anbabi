@@ -36,6 +36,7 @@ const empty = {
   uploads: {},
   books: {},
   places: {},
+  pledges: {},
   days: {},
   activity: [],
 };
@@ -213,10 +214,50 @@ test("PDF pages line up with the printed page numbers", () => {
   assert.equal(toBookPage(329, { ...map, bookPages: 300 }), 300);
 });
 
-test("jumping ahead asks before counting", () => {
-  assert.equal(countPage(4, 4), "nothing");
-  assert.equal(countPage(9, 4), "count");
-  assert.equal(countPage(10, 4), "ask");
+test("a page counts only after it was really read", () => {
+  const spent = (entries) =>
+    new Map(Object.entries(entries).map(([page, s]) => [Number(page), s]));
+  assert.equal(countPage(4, 4, spent({ 4: 90 })), "nothing");
+  assert.equal(countPage(5, 4, spent({ 5: 12 })), "wait");
+  assert.equal(countPage(5, 4, spent({ 5: 20 })), "count");
+  // Flicking past three pages, then resting on the fourth.
+  assert.equal(countPage(8, 4, spent({ 5: 1, 6: 1, 7: 1, 8: 25 })), "wait");
+  assert.equal(countPage(8, 4, spent({ 5: 1, 6: 1, 7: 1, 8: 900 })), "wait");
+  assert.equal(countPage(8, 4, spent({ 5: 25, 6: 5, 7: 30, 8: 25 })), "count");
+  assert.equal(countPage(10, 4, spent({ 10: 20 })), "ask");
+});
+
+test("soft and hard copies earn the same for the same pages", () => {
+  const books = {
+    b: { title: "B", pages: 314, log: { "2026-12-26": 30 }, updatedAt: "" },
+  };
+  const hard = { ...empty, books };
+  const soft = { ...hard, days: { "2026-12-26": { "phone:book": 3600 } } };
+  assert.equal(totalPoints(hard), 30);
+  assert.equal(totalPoints(soft), 30);
+  assert.equal(totalMinutes(soft), 60);
+  // Other reading still earns by time.
+  assert.equal(
+    totalPoints({
+      ...soft,
+      days: { "2026-12-26": { "phone:book": 3600, phone: 600 } },
+    }),
+    35,
+  );
+});
+
+test("the promise merges: first date, newest copy", () => {
+  const pledge = (copy, at, updatedAt) => ({
+    ...empty,
+    pledges: { b: { copy, at, updatedAt } },
+  });
+  const phone = pledge("soft", "2026-12-26T08:00", "2026-12-26T08:00");
+  const laptop = pledge("hard", "2026-12-26T09:00", "2026-12-26T10:00");
+  const expected = {
+    b: { copy: "hard", at: "2026-12-26T08:00", updatedAt: "2026-12-26T10:00" },
+  };
+  assert.deepEqual(mergeReaderStates(phone, laptop).pledges, expected);
+  assert.deepEqual(mergeReaderStates(laptop, phone).pledges, expected);
 });
 
 test("bookmarks merge across devices and stay removed", () => {

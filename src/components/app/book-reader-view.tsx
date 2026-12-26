@@ -1,24 +1,28 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { AppBookCover } from "@/components/app/app-ui";
 import { PdfBook } from "@/components/app/pdf-book";
+import { ReadingPledge } from "@/components/app/reading-pledge";
 import type { ReadingCycle } from "@/lib/content-types";
 import { currentPage, dailyGoal } from "@/lib/reader/counting";
 import { loadCycleBook } from "@/lib/reader/cycle-book";
 import type { OpenedBook } from "@/lib/reader/cycle-book";
-import {
-  PAGE_SECONDS,
-  countPage,
-  toBookPage,
-  toPdfPage,
-} from "@/lib/reader/pdf-pages";
+import { countPage, toBookPage, toPdfPage } from "@/lib/reader/pdf-pages";
 import type { PageMap } from "@/lib/reader/pdf-pages";
 import { readState, readerActions } from "@/lib/reader/store";
+import { hasSession } from "@/lib/reader/sync";
 
-type Loaded = OpenedBook | "loading" | "login" | "none" | "error";
+type Loaded = OpenedBook | "pledge" | "loading" | "login" | "none" | "error";
+
+/** The promise comes before the download, which a hard-copy reader doesn't need. */
+async function openBook(slug: string, onProgress: (share: number) => void) {
+  if (hasSession() && !readState().pledges[slug]) return "pledge";
+  return loadCycleBook(slug, onProgress);
+}
 
 /** The cycle's book in the app. Pages and time count while it is read. */
 export function BookReaderView({ cycle }: { cycle: ReadingCycle }) {
@@ -26,10 +30,11 @@ export function BookReaderView({ cycle }: { cycle: ReadingCycle }) {
   const [loaded, setLoaded] = useState<Loaded>("loading");
   const [share, setShare] = useState(0);
   const [attempt, setAttempt] = useState(0);
+  const router = useRouter();
 
   useEffect(() => {
     let left = false;
-    loadCycleBook(slug, (value) => {
+    openBook(slug, (value) => {
       if (!left) setShare(value);
     })
       .then((result) => {
@@ -45,6 +50,41 @@ export function BookReaderView({ cycle }: { cycle: ReadingCycle }) {
 
   if (typeof loaded === "object")
     return <CycleBook cycle={cycle} book={loaded} />;
+
+  function load() {
+    setLoaded("loading");
+    setShare(0);
+    setAttempt((count) => count + 1);
+  }
+
+  if (loaded === "pledge")
+    return (
+      <div className="bg-paper flex min-h-dvh flex-col items-center justify-center px-5 py-8">
+        <div className="w-full max-w-sm">
+          <div className="mb-5 flex items-center gap-4">
+            <AppBookCover book={cycle.book} className="w-16 shrink-0" />
+            <div className="min-w-0">
+              <h1 className="font-display text-2xl">Before you read</h1>
+              <p className="text-ink/70 text-sm leading-5">{title}</p>
+            </div>
+          </div>
+          <ReadingPledge
+            slug={slug}
+            onDone={(copy) =>
+              copy === "soft" ? load() : router.push("/app/cycle")
+            }
+          />
+          <p className="mt-4 text-center">
+            <Link
+              href="/app/cycle"
+              className="inline-flex min-h-11 items-center text-sm font-bold underline"
+            >
+              Back to the cycle
+            </Link>
+          </p>
+        </div>
+      </div>
+    );
 
   const main =
     "bg-brand-orange hover:bg-brand-orange-deep inline-flex min-h-12 items-center rounded-full px-6 text-sm font-bold text-white";
@@ -110,15 +150,7 @@ export function BookReaderView({ cycle }: { cycle: ReadingCycle }) {
             The book didn’t open. Check your connection and try again.
           </p>
           <div className="flex flex-wrap justify-center gap-2">
-            <button
-              type="button"
-              className={main}
-              onClick={() => {
-                setLoaded("loading");
-                setShare(0);
-                setAttempt((count) => count + 1);
-              }}
-            >
+            <button type="button" className={main} onClick={load}>
               Try again
             </button>
             <Link href="/app/cycle" className={other}>
@@ -135,8 +167,18 @@ function CycleBook({ cycle, book }: { cycle: ReadingCycle; book: OpenedBook }) {
   const { slug, title } = cycle.book;
   const { endDate } = cycle;
   const [ask, setAsk] = useState<{ page: number; pages: number } | null>(null);
-  const [cheer, setCheer] = useState<string | null>(null);
-  const spent = useRef({ page: 0, onPage: 0, unsaved: 0, refused: 0 });
+  const [cheer, setCheer] = useState<string | null>(() =>
+    navigator.onLine
+      ? null
+      : "You’re offline. Your pages still count, and save to your account later.",
+  );
+  const spent = useRef({
+    page: 0,
+    unsaved: 0,
+    refused: 0,
+    /** Seconds on each printed page, so only pages really read count. */
+    pages: new Map<number, number>(),
+  });
 
   const count = useCallback(
     (page: number, pages: number) => {
@@ -163,13 +205,15 @@ function CycleBook({ cycle, book }: { cycle: ReadingCycle; book: OpenedBook }) {
 
       if (now.page !== page) {
         now.page = page;
-        now.onPage = 0;
         setAsk(null);
       }
-      now.onPage += seconds;
-      if (now.onPage < PAGE_SECONDS) return;
       const reached = toBookPage(page, map);
-      const step = countPage(reached, currentPage(readState().books[slug]));
+      now.pages.set(reached, (now.pages.get(reached) ?? 0) + seconds);
+      const step = countPage(
+        reached,
+        currentPage(readState().books[slug]),
+        now.pages,
+      );
       if (step === "count") count(reached, map.bookPages);
       else if (step === "ask" && now.refused !== page)
         setAsk({ page: reached, pages: map.bookPages });
