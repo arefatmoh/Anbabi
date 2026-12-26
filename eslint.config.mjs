@@ -9,6 +9,7 @@ export default defineConfig([
     ".next/**",
     "node_modules/**",
     "public/assets/gallery.html",
+    "public/pdfjs/**",
     "scripts/**",
     "tmp/**",
   ]),
