@@ -1,54 +1,29 @@
 "use client";
 
-import { useEffect, useState } from "react";
-
 import { AppIcon } from "@/components/app/app-icons";
+import { installActions, useInstall } from "@/lib/pwa/install";
 
-type InstallPromptEvent = Event & {
-  prompt: () => Promise<void>;
-  userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
-};
-
-/**
- * Shows "Install app" only when the browser offers installation
- * (Chrome, Edge, Android). iOS users install from Safari's Share menu.
- */
+/** Shows "Install app" wherever this device can still add it. */
 export function InstallAppButton({
   className,
   labelClassName,
+  onOpen,
 }: {
   className?: string;
   labelClassName?: string;
+  onOpen?: () => void;
 }) {
-  const [promptEvent, setPromptEvent] = useState<InstallPromptEvent | null>(null);
-
-  useEffect(() => {
-    function capture(event: Event) {
-      event.preventDefault();
-      setPromptEvent(event as InstallPromptEvent);
-    }
-    function clear() {
-      setPromptEvent(null);
-    }
-    window.addEventListener("beforeinstallprompt", capture);
-    window.addEventListener("appinstalled", clear);
-    return () => {
-      window.removeEventListener("beforeinstallprompt", capture);
-      window.removeEventListener("appinstalled", clear);
-    };
-  }, []);
-
-  if (!promptEvent) return null;
+  const { way } = useInstall();
+  if (!way) return null;
 
   return (
     <button
       type="button"
       className={className}
       title="Install app"
-      onClick={async () => {
-        await promptEvent.prompt();
-        await promptEvent.userChoice;
-        setPromptEvent(null);
+      onClick={() => {
+        onOpen?.();
+        void installActions.start();
       }}
     >
       <AppIcon name="install" className="size-[1.35rem] shrink-0" />

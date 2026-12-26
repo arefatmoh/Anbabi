@@ -1,4 +1,7 @@
 export const assets = {
+  app: {
+    icon: "/assets/app/icon-192.png",
+  },
   brand: {
     logoPrimary: "/assets/brand/anbabi-logo-primary.webp",
     logoInverse: "/assets/brand/anbabi-logo-inverse.webp",

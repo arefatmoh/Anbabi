@@ -7,7 +7,9 @@ import "./globals.css";
 
 import type { Metadata, Viewport } from "next";
 
+import { InstallCard } from "@/components/pwa/install-card";
 import { ServiceWorkerRegistration } from "@/components/pwa/service-worker-registration";
+import { INSTALL_CAPTURE_SCRIPT } from "@/lib/pwa/install-script";
 import { siteConfig } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -21,7 +23,7 @@ export const metadata: Metadata = {
   icons: {
     // Browser tab icon: the helper's book face (the logo favicon stays at /favicon.svg).
     icon: "/favicon-face.svg?v=1",
-    apple: "/assets/brand/anbabi-icon-180.png",
+    apple: "/assets/app/apple-icon-180.png",
   },
   appleWebApp: {
     capable: true,
@@ -57,7 +59,9 @@ export default function RootLayout({
         >
           Skip to content
         </a>
+        <script dangerouslySetInnerHTML={{ __html: INSTALL_CAPTURE_SCRIPT }} />
         {children}
+        <InstallCard />
         <ServiceWorkerRegistration />
       </body>
     </html>

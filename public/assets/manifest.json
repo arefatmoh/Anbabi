@@ -8812,5 +8812,70 @@
     "source": "AI-generated honey oak grain texture",
     "intendedUsage": "surface texture for the coded Books page shelf",
     "approvalStatus": "accepted"
+  },
+  {
+    "name": "app-apple-icon-180",
+    "path": "/assets/app/apple-icon-180.png",
+    "category": "app",
+    "subcategory": null,
+    "format": "png",
+    "width": 180,
+    "height": 180,
+    "hasAlpha": false,
+    "source": "supplied Read & Revive / አንባቢ logo files",
+    "intendedUsage": "installed app icon",
+    "approvalStatus": "accepted"
+  },
+  {
+    "name": "app-icon-192",
+    "path": "/assets/app/icon-192.png",
+    "category": "app",
+    "subcategory": null,
+    "format": "png",
+    "width": 192,
+    "height": 192,
+    "hasAlpha": true,
+    "source": "supplied Read & Revive / አንባቢ logo files",
+    "intendedUsage": "installed app icon",
+    "approvalStatus": "accepted"
+  },
+  {
+    "name": "app-icon-512",
+    "path": "/assets/app/icon-512.png",
+    "category": "app",
+    "subcategory": null,
+    "format": "png",
+    "width": 512,
+    "height": 512,
+    "hasAlpha": true,
+    "source": "supplied Read & Revive / አንባቢ logo files",
+    "intendedUsage": "installed app icon",
+    "approvalStatus": "accepted"
+  },
+  {
+    "name": "app-icon-maskable-192",
+    "path": "/assets/app/icon-maskable-192.png",
+    "category": "app",
+    "subcategory": null,
+    "format": "png",
+    "width": 192,
+    "height": 192,
+    "hasAlpha": false,
+    "source": "supplied Read & Revive / አንባቢ logo files",
+    "intendedUsage": "installed app icon",
+    "approvalStatus": "accepted"
+  },
+  {
+    "name": "app-icon-maskable-512",
+    "path": "/assets/app/icon-maskable-512.png",
+    "category": "app",
+    "subcategory": null,
+    "format": "png",
+    "width": 512,
+    "height": 512,
+    "hasAlpha": false,
+    "source": "supplied Read & Revive / አንባቢ logo files",
+    "intendedUsage": "installed app icon",
+    "approvalStatus": "accepted"
   }
 ]

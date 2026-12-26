@@ -8,6 +8,7 @@ import { AppIcon } from "@/components/app/app-icons";
 import { BrandLogo } from "@/components/brand/brand-logo";
 import { TelegramAlertButton } from "@/components/layout/telegram-alert-button";
 import { TelegramJoinButton } from "@/components/layout/telegram-join-dialog";
+import { InstallAppButton } from "@/components/pwa/install-app-button";
 import { Container } from "@/components/ui/container";
 import { readerAccountsEnabled } from "@/lib/reader/account-config";
 import { useHasSession } from "@/lib/reader/sync";
@@ -207,6 +208,10 @@ export function SiteHeader() {
                 );
               })}
             </ul>
+            <InstallAppButton
+              onOpen={() => setMenuOpen(false)}
+              className="focus-visible:outline-brand-orange text-brand-orange-deep flex min-h-12 w-full items-center gap-3 rounded-xl px-4 font-bold focus-visible:outline-3 focus-visible:outline-offset-2"
+            />
             <HeaderActions className="header-actions-mobile" onNavigate={() => setMenuOpen(false)} />
           </nav>
         </Container>
