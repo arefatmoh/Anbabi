@@ -106,6 +106,8 @@ export type PdfBookProps = {
     leaving: boolean,
   ) => void;
   notice?: ReactNode;
+  /** A few words about a page, shown under its number. */
+  status?: { page: number; text: string };
 };
 
 /** Reads a PDF one page at a time, by swipe, tap, key or slider. */
@@ -163,6 +165,7 @@ function OpenBook({
   start,
   onRead,
   notice,
+  status,
 }: PdfBookProps & { pdf: PDFDocumentProxy }) {
   const place = useReaderState().places[id];
   const [map] = useState<PageMap>(() => ({
@@ -196,7 +199,13 @@ function OpenBook({
   const sheet = useRef<HTMLDialogElement>(null);
   const drawn = useRef(new Map<string, Promise<HTMLCanvasElement>>());
   const shown = useRef(page);
-  const touch = useRef<{ x: number; y: number } | null>(null);
+  const touch = useRef<{
+    x: number;
+    y: number;
+    /** An enlarged page turns only when it can't move any further. */
+    atLeft: boolean;
+    atRight: boolean;
+  } | null>(null);
   const reading = useRef({ page, onRead });
 
   const marks = Object.entries(place?.marks ?? {})
@@ -403,11 +412,16 @@ function OpenBook({
     const from = touch.current;
     touch.current = null;
     const pinched = (window.visualViewport?.scale ?? 1) > 1.05;
-    if (!from || marking || zoom > 1 || pinched) return;
+    if (!from || marking || pinched) return;
     const { clientX, clientY } = event.changedTouches[0];
     const across = clientX - from.x;
-    if (Math.abs(across) > 45 && Math.abs(across) > Math.abs(clientY - from.y))
-      go(page + (across < 0 ? 1 : -1));
+    if (
+      Math.abs(across) <= 45 ||
+      Math.abs(across) <= Math.abs(clientY - from.y)
+    )
+      return;
+    if (across < 0 && from.atRight) go(page + 1);
+    else if (across > 0 && from.atLeft) go(page - 1);
   }
 
   const zoomStep = ZOOMS.indexOf(zoom);
@@ -459,13 +473,20 @@ function OpenBook({
       <div
         ref={stage}
         className={cn(
-          "relative min-h-0 flex-1 overscroll-contain",
+          // Quick taps turn pages, so they must not zoom the screen.
+          "relative min-h-0 flex-1 touch-manipulation overscroll-contain",
           zoom > 1 ? "overflow-auto" : "overflow-hidden",
         )}
         onTouchStart={(event) => {
+          const { scrollLeft, clientWidth, scrollWidth } = event.currentTarget;
           touch.current =
             event.touches.length === 1
-              ? { x: event.touches[0].clientX, y: event.touches[0].clientY }
+              ? {
+                  x: event.touches[0].clientX,
+                  y: event.touches[0].clientY,
+                  atLeft: scrollLeft <= 2,
+                  atRight: scrollLeft + clientWidth >= scrollWidth - 2,
+                }
               : null;
         }}
         onTouchEnd={onTouchEnd}
@@ -606,15 +627,22 @@ function OpenBook({
           </div>
         ) : (
           <div className="mx-auto flex max-w-3xl items-center justify-between gap-1 pl-3">
-            <p
-              className="text-sm font-semibold tabular-nums"
-              aria-live="polite"
-            >
-              {label(page)}
-              <span className="text-[var(--reader-muted)]">
-                {toBookPage(page, map) > 0 ? ` of ${map.bookPages}` : ""}
-              </span>
-            </p>
+            <div className="min-w-0 text-sm leading-5 font-semibold tabular-nums">
+              <p aria-live="polite">
+                {label(page)}
+                <span className="text-[var(--reader-muted)]">
+                  {toBookPage(page, map) > 0 ? ` of ${map.bookPages}` : ""}
+                </span>
+              </p>
+              {status ? (
+                <p
+                  data-counting
+                  className="min-h-4 text-xs leading-4 text-[var(--reader-muted)]"
+                >
+                  {status.page === page ? status.text : ""}
+                </p>
+              ) : null}
+            </div>
             <button
               type="button"
               className={round}

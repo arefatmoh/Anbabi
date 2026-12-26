@@ -215,16 +215,27 @@ test("PDF pages line up with the printed page numbers", () => {
 });
 
 test("a page counts only after it was really read", () => {
-  const spent = (entries) =>
-    new Map(Object.entries(entries).map(([page, s]) => [Number(page), s]));
-  assert.equal(countPage(4, 4, spent({ 4: 90 })), "nothing");
-  assert.equal(countPage(5, 4, spent({ 5: 12 })), "wait");
-  assert.equal(countPage(5, 4, spent({ 5: 20 })), "count");
-  // Flicking past three pages, then resting on the fourth.
-  assert.equal(countPage(8, 4, spent({ 5: 1, 6: 1, 7: 1, 8: 25 })), "wait");
-  assert.equal(countPage(8, 4, spent({ 5: 1, 6: 1, 7: 1, 8: 900 })), "wait");
-  assert.equal(countPage(8, 4, spent({ 5: 25, 6: 5, 7: 30, 8: 25 })), "count");
-  assert.equal(countPage(10, 4, spent({ 10: 20 })), "ask");
+  const step = (reached, counted, entries) =>
+    countPage(
+      reached,
+      counted,
+      new Map(Object.entries(entries).map(([page, s]) => [Number(page), s])),
+    );
+  assert.deepEqual(step(4, 4, { 4: 90 }), { step: "done" });
+  assert.deepEqual(step(5, 4, { 5: 4 }), { step: "wait", seconds: 6 });
+  assert.deepEqual(step(5, 4, { 5: 10 }), { step: "count" });
+  // Slower pages make up for quicker ones, so steady reading always counts.
+  assert.deepEqual(step(6, 4, { 5: 7, 6: 13 }), { step: "count" });
+  // Arriving with time to spare still takes a moment on the page.
+  assert.deepEqual(step(6, 4, { 5: 40, 6: 1 }), { step: "wait", seconds: 4 });
+  // Flicking past three pages: their time is owed here.
+  assert.deepEqual(step(8, 4, { 5: 1, 6: 1, 7: 1, 8: 7 }), {
+    step: "wait",
+    seconds: 30,
+  });
+  // A jump asks, after a moment to look around.
+  assert.deepEqual(step(40, 4, { 40: 3 }), { step: "wait", seconds: 7 });
+  assert.deepEqual(step(40, 4, { 40: 10 }), { step: "ask" });
 });
 
 test("soft and hard copies earn the same for the same pages", () => {

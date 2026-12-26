@@ -172,6 +172,8 @@ function CycleBook({ cycle, book }: { cycle: ReadingCycle; book: OpenedBook }) {
       ? null
       : "You’re offline. Your pages still count, and save to your account later.",
   );
+  /** What the reader sees about the open page, by its PDF page. */
+  const [status, setStatus] = useState({ page: 0, text: "" });
   const spent = useRef({
     page: 0,
     unsaved: 0,
@@ -209,10 +211,22 @@ function CycleBook({ cycle, book }: { cycle: ReadingCycle; book: OpenedBook }) {
       }
       const reached = toBookPage(page, map);
       now.pages.set(reached, (now.pages.get(reached) ?? 0) + seconds);
-      const step = countPage(
+      const next = countPage(
         reached,
         currentPage(readState().books[slug]),
         now.pages,
+      );
+      const { step } = next;
+      const text =
+        reached === 0
+          ? "Counting starts at page 1"
+          : next.step === "wait"
+            ? `Counts in ${Math.ceil(next.seconds)} s`
+            : step === "ask"
+              ? "Not counted yet"
+              : "✓ Counted";
+      setStatus((old) =>
+        old.page === page && old.text === text ? old : { page, text },
       );
       if (step === "count") count(reached, map.bookPages);
       else if (step === "ask" && now.refused !== page)
@@ -251,6 +265,7 @@ function CycleBook({ cycle, book }: { cycle: ReadingCycle; book: OpenedBook }) {
       backLabel="Back to the cycle"
       start={start}
       onRead={onRead}
+      status={status}
       notice={
         ask || cheer ? (
           <div
