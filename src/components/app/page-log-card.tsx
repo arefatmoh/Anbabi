@@ -36,6 +36,9 @@ export function PageLogCard({ cycle }: { cycle: ReadingCycle }) {
       </section>
     );
 
+  // A soft copy read in the app counts by itself; only other copies are typed in.
+  const automatic = copy === "soft" && inApp !== false;
+
   const book = state.books[slug];
   const page = currentPage(book);
   const finished = Boolean(book?.finishedAt);
@@ -62,7 +65,13 @@ export function PageLogCard({ cycle }: { cycle: ReadingCycle }) {
   return (
     <section className="app-card p-5 sm:p-6">
       <PanelTitle
-        title={finished ? "You finished the book!" : "What page are you on?"}
+        title={
+          finished
+            ? "You finished the book!"
+            : automatic
+              ? "Your pages"
+              : "What page are you on?"
+        }
       />
       <div
         role="group"
@@ -87,9 +96,9 @@ export function PageLogCard({ cycle }: { cycle: ReadingCycle }) {
         ))}
       </div>
       <p className="text-ink/70 mt-2 text-sm leading-6">
-        {copy === "soft" && inApp
-          ? "Pages count by themselves while you read in the app, even without internet."
-          : "Enter the page you reached each time you read."}
+        {automatic
+          ? "Your pages count by themselves while you read in the app, with or without internet."
+          : "Add the page you reached each time you read."}
       </p>
       <div className="mt-4 flex items-baseline justify-between gap-3">
         <p className="text-sm font-semibold">
@@ -115,57 +124,64 @@ export function PageLogCard({ cycle }: { cycle: ReadingCycle }) {
               : `Today: ${today} of ${goal} pages. ${left === 1 ? "It is the last day." : `${left} days left.`}`}
       </p>
 
-      <form onSubmit={save} className="mt-4 flex flex-wrap items-end gap-2">
-        <label htmlFor={inputId} className="grid gap-1.5 text-sm font-semibold">
-          I reached page
-          <input
-            id={inputId}
-            type="number"
-            inputMode="numeric"
-            min={0}
-            max={pages}
-            step={1}
-            value={draft ?? String(page)}
-            onChange={(event) => setDraft(event.target.value)}
-            onFocus={(event) => event.target.select()}
-            aria-invalid={!valid}
-            className="border-ink/20 focus:border-brand-orange h-12 w-28 rounded-xl border bg-white px-4 text-lg font-bold tabular-nums outline-none"
-          />
-        </label>
-        {[1, 5, 10].map((count) => (
-          <button
-            key={count}
-            type="button"
-            onClick={() => add(count)}
-            aria-label={`Add ${count} ${count === 1 ? "page" : "pages"}`}
-            className="border-ink/15 hover:border-brand-orange focus-visible:outline-brand-orange h-12 min-w-12 rounded-xl border bg-white px-3 text-sm font-bold tabular-nums focus-visible:outline-3"
-          >
-            +{count}
-          </button>
-        ))}
-        <button
-          type="submit"
-          disabled={!changed}
-          className="bg-brand-orange hover:bg-brand-orange-deep focus-visible:outline-brand-orange inline-flex h-12 grow items-center justify-center gap-2 rounded-full px-6 text-sm font-bold text-white transition focus-visible:outline-3 focus-visible:outline-offset-2 disabled:opacity-45 sm:grow-0"
-        >
-          <AppIcon name="check" className="size-4" />
-          {big ? "Yes, I read them" : "Save my page"}
-        </button>
-      </form>
-      {!valid ? (
-        <p role="alert" className="text-danger mt-2 text-sm font-semibold">
-          Enter a page from 0 to {pages}.
-        </p>
-      ) : changed && typed < page ? (
-        <p className="text-ink/70 mt-2 text-sm">
-          This corrects your page from {page} to {typed}.
-        </p>
-      ) : big ? (
-        <p role="status" className="mt-2 text-sm font-semibold">
-          That is {typed - page} pages. Did you really read them all? Up to{" "}
-          {POINTS.maxPagesPerDay} pages a day earn points.
-        </p>
-      ) : null}
+      {automatic ? null : (
+        <>
+          <form onSubmit={save} className="mt-4 flex flex-wrap items-end gap-2">
+            <label
+              htmlFor={inputId}
+              className="grid gap-1.5 text-sm font-semibold"
+            >
+              I reached page
+              <input
+                id={inputId}
+                type="number"
+                inputMode="numeric"
+                min={0}
+                max={pages}
+                step={1}
+                value={draft ?? String(page)}
+                onChange={(event) => setDraft(event.target.value)}
+                onFocus={(event) => event.target.select()}
+                aria-invalid={!valid}
+                className="border-ink/20 focus:border-brand-orange h-12 w-28 rounded-xl border bg-white px-4 text-lg font-bold tabular-nums outline-none"
+              />
+            </label>
+            {[1, 5, 10].map((count) => (
+              <button
+                key={count}
+                type="button"
+                onClick={() => add(count)}
+                aria-label={`Add ${count} ${count === 1 ? "page" : "pages"}`}
+                className="border-ink/15 hover:border-brand-orange focus-visible:outline-brand-orange h-12 min-w-12 rounded-xl border bg-white px-3 text-sm font-bold tabular-nums focus-visible:outline-3"
+              >
+                +{count}
+              </button>
+            ))}
+            <button
+              type="submit"
+              disabled={!changed}
+              className="bg-brand-orange hover:bg-brand-orange-deep focus-visible:outline-brand-orange inline-flex h-12 grow items-center justify-center gap-2 rounded-full px-6 text-sm font-bold text-white transition focus-visible:outline-3 focus-visible:outline-offset-2 disabled:opacity-45 sm:grow-0"
+            >
+              <AppIcon name="check" className="size-4" />
+              {big ? "Yes, I read them" : "Save my page"}
+            </button>
+          </form>
+          {!valid ? (
+            <p role="alert" className="text-danger mt-2 text-sm font-semibold">
+              Enter a page from 0 to {pages}.
+            </p>
+          ) : changed && typed < page ? (
+            <p className="text-ink/70 mt-2 text-sm">
+              This corrects your page from {page} to {typed}.
+            </p>
+          ) : big ? (
+            <p role="status" className="mt-2 text-sm font-semibold">
+              That is {typed - page} pages. Did you really read them all? Up to{" "}
+              {POINTS.maxPagesPerDay} pages a day earn points.
+            </p>
+          ) : null}
+        </>
+      )}
       {online ? null : (
         <p role="status" className="text-ink/70 mt-3 text-sm">
           You’re offline. Your pages are kept on this device and join your

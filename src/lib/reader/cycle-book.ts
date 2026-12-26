@@ -92,9 +92,11 @@ export async function loadCycleBook(
   return { data, firstPage };
 }
 
-/** Whether the cycle's book can be opened in the app. */
+/** Whether the cycle's book can be opened in the app; null until that is known. */
 export function useCanReadBook(slug: string) {
-  const [canRead, setCanRead] = useState(false);
+  const [canRead, setCanRead] = useState<boolean | null>(
+    readerAccountsEnabled ? null : false,
+  );
 
   useEffect(() => {
     if (!readerAccountsEnabled) return;
