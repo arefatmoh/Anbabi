@@ -6,6 +6,8 @@ coverage/
 *.tsbuildinfo
 .env*
 !.env.example
+# Public live-site settings only, never secrets.
+!.env.production
 .vercel/
 supabase/.temp/
 .DS_Store
