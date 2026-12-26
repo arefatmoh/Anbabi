@@ -31,8 +31,9 @@ type InstallState = {
   installed: boolean;
 };
 
-const SNOOZE_KEY = "anbabi:install";
-const DAY = 86_400_000;
+const DONE_KEY = "anbabi:install:done";
+const LATER_KEY = "anbabi:install:later";
+const AGAIN_MS = 2 * 60_000;
 
 const nothing: InstallState = { way: null, card: null, installed: false };
 let state = nothing;
@@ -117,35 +118,46 @@ export function useInstall(): InstallState {
   );
 }
 
-function readSnooze(): { until: number; times: number } {
+/** "I've added it" is kept for good; "Not now" only for a couple of minutes. */
+function canOffer() {
   try {
-    const saved = JSON.parse(
-      window.localStorage.getItem(SNOOZE_KEY) ?? "null",
-    ) as { until?: number; times?: number } | null;
-    return { until: saved?.until ?? 0, times: saved?.times ?? 0 };
+    return (
+      !window.localStorage.getItem(DONE_KEY) &&
+      Number(window.sessionStorage.getItem(LATER_KEY) ?? 0) <= Date.now()
+    );
   } catch {
-    return { until: 0, times: 0 };
+    return true;
   }
 }
 
-function snooze(days: number) {
+/** Never over a form being filled in or another window. */
+function isBusy() {
+  return Boolean(
+    document.activeElement?.matches("input, textarea, select") ||
+    document.querySelector("dialog[open], [aria-modal='true']"),
+  );
+}
+
+function remember(
+  storage: "localStorage" | "sessionStorage",
+  key: string,
+  value: string,
+) {
   try {
-    window.localStorage.setItem(
-      SNOOZE_KEY,
-      JSON.stringify({
-        until: Date.now() + days * DAY,
-        times: readSnooze().times + 1,
-      }),
-    );
+    window[storage].setItem(key, value);
   } catch {
-    // Private mode: the card may show again on the next visit.
+    // Private mode: the card may show again sooner.
   }
+}
+
+function askAgainSoon() {
+  remember("sessionStorage", LATER_KEY, String(Date.now() + AGAIN_MS));
 }
 
 export const installActions = {
   /** The site suggests the app, unless the reader recently said no. */
   offer() {
-    if (!state.card && readSnooze().until <= Date.now())
+    if (state.way && !state.card && canOffer() && !isBusy())
       set({ card: "offered" });
   },
   /** Opens the browser's own install window, or our card with the steps. */
@@ -167,17 +179,19 @@ export const installActions = {
     if (outcome === "accepted") {
       set({ way: null, installed: true, card: "asked" });
     } else {
-      snooze(7);
-      set({ way: null, card: null });
+      askAgainSoon();
+      // Until the browser makes a new offer, Android readers can use its menu.
+      const way = /Android/.test(navigator.userAgent) ? "android" : null;
+      set({ way: window.anbabiInstall ? "prompt" : way, card: null });
     }
   },
-  /** Asks again after a week, then only once a month. */
+  /** Asks again in two minutes, and on every new visit. */
   later() {
-    snooze(readSnooze().times === 0 ? 7 : 30);
+    askAgainSoon();
     set({ card: null, installed: false });
   },
   done() {
-    snooze(365);
+    remember("localStorage", DONE_KEY, "1");
     set({ card: null, installed: false });
   },
 };

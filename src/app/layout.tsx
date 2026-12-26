@@ -10,6 +10,7 @@ import type { Metadata, Viewport } from "next";
 import { InstallCard } from "@/components/pwa/install-card";
 import { ServiceWorkerRegistration } from "@/components/pwa/service-worker-registration";
 import { INSTALL_CAPTURE_SCRIPT } from "@/lib/pwa/install-script";
+import { WELCOME_SCRIPT } from "@/lib/pwa/welcome";
 import { siteConfig } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -51,7 +52,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" data-scroll-behavior="smooth">
+    <html lang="en" data-scroll-behavior="smooth" suppressHydrationWarning>
       <body suppressHydrationWarning>
         <a
           href="#main-content"
@@ -59,7 +60,7 @@ export default function RootLayout({
         >
           Skip to content
         </a>
-        <script dangerouslySetInnerHTML={{ __html: INSTALL_CAPTURE_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: `${INSTALL_CAPTURE_SCRIPT};${WELCOME_SCRIPT}` }} />
         {children}
         <InstallCard />
         <ServiceWorkerRegistration />

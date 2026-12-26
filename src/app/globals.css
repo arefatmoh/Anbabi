@@ -2124,3 +2124,74 @@ select {
   .install-card { animation: install-rise 320ms cubic-bezier(0.2, 0.8, 0.2, 1); }
   @keyframes install-rise { from { opacity: 0; transform: translateY(1.5rem); } }
 }
+
+/* Welcome screens of the installed app. The root layout's script adds data-welcome. */
+.welcome { display: none; }
+html[data-welcome] { overflow: hidden; }
+html[data-welcome] body > :not(.welcome) { visibility: hidden; }
+html[data-welcome] .welcome {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: flex;
+  flex-direction: column;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+.welcome-track {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  overflow: auto hidden;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+.welcome-track::-webkit-scrollbar { display: none; }
+.welcome-slide {
+  display: flex;
+  flex: 0 0 100%;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(1rem, 5vh, 3rem);
+  padding-inline: 1.75rem;
+  text-align: center;
+  scroll-snap-align: center;
+  scroll-snap-stop: always;
+}
+.welcome-drawing { width: min(15rem, 62vw, 30svh); height: auto; overflow: visible; }
+.welcome-words { max-width: 25rem; min-height: 8.5rem; }
+.welcome-title { font-size: 2rem; line-height: 1.15; }
+.welcome-eye { fill: currentColor; stroke: none; }
+.welcome-drawing g, .welcome-eye { transform-box: fill-box; transform-origin: center; }
+@media (max-height: 640px) {
+  .welcome-slide { gap: 1rem; }
+  .welcome-words { min-height: 7.5rem; }
+  .welcome-title { font-size: 1.75rem; }
+}
+@media (max-height: 520px) {
+  .welcome-top { position: absolute; inset: 0 0 auto; z-index: 1; pointer-events: none; }
+  .welcome-top button { pointer-events: auto; }
+  .welcome-dots { margin-bottom: 0; }
+  .welcome-slide { flex-direction: row; gap: 2rem; }
+  .welcome-words { min-height: 0; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* The gap is a little longer than the line, so round ends leave no dot. */
+  .welcome-stroke { stroke-dasharray: 1 1.2; stroke-dashoffset: 1.1; }
+  .welcome-eye { opacity: 0; }
+  [data-active] .welcome-stroke { animation: welcome-draw 900ms cubic-bezier(0.6, 0, 0.3, 1) both; }
+  [data-active] .welcome-eye { animation: welcome-pop 250ms ease-out both, welcome-blink 3.6s ease-in-out infinite; }
+  [data-active] .welcome-float { animation: welcome-float 3.4s ease-in-out 1.6s infinite; }
+  [data-active] .welcome-float-late { animation-delay: 2.3s; }
+  [data-active] .welcome-sway { animation: welcome-sway 3.2s ease-in-out 1.6s infinite; }
+  [data-active] .welcome-sway-back { animation-direction: reverse; }
+  [data-active] .welcome-twinkle { animation: welcome-twinkle 3.2s ease-in-out 1.6s infinite; }
+  [data-active] .welcome-words { animation: install-rise 500ms ease-out 150ms both; }
+  @keyframes welcome-draw { from { stroke-dashoffset: 1.1; } to { stroke-dashoffset: 0; } }
+  @keyframes welcome-pop { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes welcome-blink { 0%, 92%, 100% { transform: none; } 96% { transform: scaleY(0.1); } }
+  @keyframes welcome-float { 50% { transform: translateY(-9px); } }
+  @keyframes welcome-sway { 25% { transform: rotate(-6deg); } 75% { transform: rotate(6deg); } }
+  @keyframes welcome-twinkle { 50% { transform: rotate(9deg) scale(1.07); } }
+}
