@@ -16,6 +16,8 @@ import { cn } from "@/lib/utils";
 
 /** Long enough to see the page first. */
 const DELAY_MS = 2500;
+/** How often to see whether the card is due again after "Not now". */
+const CHECK_MS = 15_000;
 
 const solid =
   "bg-brand-orange-deep hover:bg-ink focus-visible:outline-brand-orange inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-full px-5 text-base font-bold text-white transition focus-visible:outline-3 focus-visible:outline-offset-2";
@@ -168,7 +170,11 @@ export function InstallCard() {
   useEffect(() => {
     if (!possible) return;
     const timer = window.setTimeout(installActions.offer, DELAY_MS);
-    return () => window.clearTimeout(timer);
+    const again = window.setInterval(installActions.offer, CHECK_MS);
+    return () => {
+      window.clearTimeout(timer);
+      window.clearInterval(again);
+    };
   }, [possible]);
 
   if (!card || (!installed && !way)) return null;
