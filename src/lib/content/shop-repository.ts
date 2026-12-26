@@ -8,10 +8,11 @@ import {
   previewCollections,
   previewProducts,
 } from "@/lib/content/shop-preview";
+import { contentSource } from "@/lib/content/supabase";
+
 export async function getStorefront(): Promise<Storefront> {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
-  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim();
-  if (!url || !key) {
+  const source = contentSource();
+  if (!source) {
     return {
       categories: shopCategories,
       products: process.env.NODE_ENV === "development" ? previewProducts : [],
@@ -19,6 +20,7 @@ export async function getStorefront(): Promise<Storefront> {
         process.env.NODE_ENV === "development" ? previewCollections : [],
     };
   }
+  const { url, key } = source;
 
   async function list<T>(table: string, query: string): Promise<T[]> {
     // Page explicitly because Supabase's REST API limits rows per response.
@@ -26,9 +28,9 @@ export async function getStorefront(): Promise<Storefront> {
     const rows: T[] = [];
     for (let offset = 0; ; offset += pageSize) {
       const response = await fetch(
-        `${url!.replace(/\/$/, "")}/rest/v1/${table}?${query}&limit=${pageSize}&offset=${offset}`,
+        `${url}/rest/v1/${table}?${query}&limit=${pageSize}&offset=${offset}`,
         {
-          headers: { apikey: key! },
+          headers: { apikey: key },
           cache: "no-store",
           signal: AbortSignal.timeout(8_000),
         },

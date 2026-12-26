@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { assets } from "@/lib/assets";
-import { contentConfig, contentRequest } from "@/lib/content/supabase";
+import { contentSource, contentRequest } from "@/lib/content/supabase";
 import { changeBookArchive, signOut, saveContent } from "./actions";
 import { AdminSignIn } from "./sign-in";
 import { CycleEditor, type CycleBook, type CycleFields } from "./cycle-editor";
@@ -177,7 +177,7 @@ export default async function AdminPage({
     typeof query.notice === "string" && Object.hasOwn(notices, query.notice)
       ? notices[query.notice]
       : null;
-  const configured = Boolean(contentConfig());
+  const configured = Boolean(contentSource());
   if (configured && !token) return <AdminSignIn notice={notice} />;
 
   return (

@@ -46,7 +46,8 @@ Then create the first secured admin user in Supabase Auth and add a matching `pr
 ## Shop catalog
 
 Apply migration `003_shop_catalog.sql` to a local or approved hosted project.
-Set the public Supabase URL and anon key from `.env.example` for the storefront.
+Set the public Supabase URL and anon key from `.env.example` for the storefront,
+and `CONTENT_SOURCE=database` in production.
 The storefront reads through the anon API under RLS. It never uses a
 service-role key. When neither value is configured, development uses the
 existing sample shelf and production displays an empty catalog.
@@ -81,7 +82,8 @@ archived, or future-dated products or their variants.
 ## Website content dashboard
 
 Open `/admin` after setting `NEXT_PUBLIC_SUPABASE_URL` and
-`NEXT_PUBLIC_SUPABASE_ANON_KEY` and applying the existing migrations. Create
+`NEXT_PUBLIC_SUPABASE_ANON_KEY`, and `CONTENT_SOURCE=database` in production,
+and applying the existing migrations. Create
 a staff user in Supabase Auth and assign that user's profile an editor, admin,
 or super-admin role through an authorized database administration account.
 Staff sign in with the email and password from Supabase Auth.
@@ -97,7 +99,7 @@ dashboard. A draft is hidden from public listings. Saving an existing
 published entry as a draft unpublishes it. Upload cover images to an approved
 public media bucket and paste their HTTPS URLs in the form.
 
-With Supabase configured, the public Books, Blog, and Programs pages show
+With `CONTENT_SOURCE=database`, the public Books, Blog, and Programs pages show
 approved records from that project. Approve existing content in Supabase
 before switching a live site to the new catalog.
 
@@ -126,7 +128,9 @@ setting it:
    return to, so that address must be in the redirect list from step 2. The logo
    and social icons load from the live site, so `public/assets/brand` and
    `public/assets/email` must be published first.
-6. Set the three `NEXT_PUBLIC_` values in Vercel and redeploy.
+6. Set the three `NEXT_PUBLIC_` values in Vercel and redeploy. Page content does
+   not change: production reads it from Supabase, and opens `/admin`, only with
+   `CONTENT_SOURCE=database`.
 
 Progress lives in `reader_states`, one row per reader. Row policies let only its
 owner read it. Readers delete their account in Profile; staff accounts are
