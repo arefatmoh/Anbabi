@@ -46,7 +46,8 @@ Then create the first secured admin user in Supabase Auth and add a matching `pr
 ## Shop catalog
 
 Apply migration `003_shop_catalog.sql` to a local or approved hosted project.
-Set the public Supabase URL and anon key from `.env.example` for the storefront.
+Set the public Supabase URL and anon key from `.env.example` for the storefront,
+and `CONTENT_SOURCE=database` in production.
 The storefront reads through the anon API under RLS. It never uses a
 service-role key. When neither value is configured, development uses the
 existing sample shelf and production displays an empty catalog.
@@ -81,7 +82,8 @@ archived, or future-dated products or their variants.
 ## Website content dashboard
 
 Open `/admin` after setting `NEXT_PUBLIC_SUPABASE_URL` and
-`NEXT_PUBLIC_SUPABASE_ANON_KEY` and applying the existing migrations. Create
+`NEXT_PUBLIC_SUPABASE_ANON_KEY`, and `CONTENT_SOURCE=database` in production,
+and applying the existing migrations. Create
 a staff user in Supabase Auth and assign that user's profile an editor, admin,
 or super-admin role through an authorized database administration account.
 Staff sign in with the email and password from Supabase Auth.
@@ -97,6 +99,39 @@ dashboard. A draft is hidden from public listings. Saving an existing
 published entry as a draft unpublishes it. Upload cover images to an approved
 public media bucket and paste their HTTPS URLs in the form.
 
-With Supabase configured, the public Books, Blog, and Programs pages show
+With `CONTENT_SOURCE=database`, the public Books, Blog, and Programs pages show
 approved records from that project. Approve existing content in Supabase
 before switching a live site to the new catalog.
+
+## Reader accounts
+
+Sign-up and log-in stay hidden until `NEXT_PUBLIC_READER_ACCOUNTS=on`. Before
+setting it:
+
+1. Apply migrations `002` and `005_reader_accounts.sql`. `005` stops with an
+   error if `002` is missing, because `002` prevents readers from making
+   themselves staff.
+2. In Supabase, open Authentication → URL Configuration. Set the Site URL to
+   `https://www.anbabi.org` and add `https://www.anbabi.org/account/confirm` to
+   the redirect addresses.
+3. In Authentication → Emails, connect an SMTP service. The built-in sender is
+   for testing only. Raise the hourly email limit to suit.
+4. Keep "Confirm email" on, and set the minimum password length to 8.
+5. In Authentication → Emails → Templates, paste the subject and the whole file
+   for these two emails:
+   - Confirm sign up: `Welcome to Anbabi! Confirm your email`, with
+     `email-templates/confirm-signup.html`
+   - Reset password: `Choose a new Anbabi password`, with
+     `email-templates/reset-password.html`
+
+   Their links work on any device. They start with the address the site asked to
+   return to, so that address must be in the redirect list from step 2. The logo
+   and social icons load from the live site, so `public/assets/brand` and
+   `public/assets/email` must be published first.
+6. Set the three `NEXT_PUBLIC_` values in Vercel and redeploy. Page content does
+   not change: production reads it from Supabase, and opens `/admin`, only with
+   `CONTENT_SOURCE=database`.
+
+Progress lives in `reader_states`, one row per reader. Row policies let only its
+owner read it. Readers delete their account in Profile; staff accounts are
+refused there.

@@ -9,6 +9,8 @@ import { BrandLogo } from "@/components/brand/brand-logo";
 import { TelegramAlertButton } from "@/components/layout/telegram-alert-button";
 import { TelegramJoinButton } from "@/components/layout/telegram-join-dialog";
 import { Container } from "@/components/ui/container";
+import { readerAccountsEnabled } from "@/lib/reader/account-config";
+import { useHasSession } from "@/lib/reader/sync";
 import { primaryNavigation } from "@/lib/site";
 import { cn } from "@/lib/utils";
 
@@ -34,30 +36,54 @@ function MenuIcon({ open }: { open: boolean }) {
   );
 }
 
+/** My reading belongs to logged-in readers. While accounts are off, everyone can open it. */
+function useShowReading() {
+  const signedIn = useHasSession();
+  return signedIn || !readerAccountsEnabled;
+}
+
 function HeaderActions({ className, onNavigate }: { className?: string; onNavigate?: () => void }) {
+  const signedIn = useHasSession();
+  const showReading = useShowReading();
   return (
     <div className={cn("header-actions", className)}>
-      <Link href="/app" onClick={onNavigate} className="header-action header-action-ink">
-        <AppIcon name="book" className="size-[1.1rem] shrink-0" />
-        <span className="xl:hidden">Open my reading space</span>
-        <span className="hidden xl:inline">My reading</span>
-      </Link>
-      <TelegramJoinButton
-        label="Log in"
-        onOpen={onNavigate}
-        className="header-action header-action-outline"
-      />
-      <TelegramJoinButton
-        label="Sign up"
-        onOpen={onNavigate}
-        className="header-action header-action-solid"
-      />
+      {showReading ? (
+        <Link href="/app" onClick={onNavigate} className="header-action header-action-ink">
+          <AppIcon name="book" className="size-[1.1rem] shrink-0" />
+          <span className="xl:hidden">Open my reading space</span>
+          <span className="hidden xl:inline">My reading</span>
+        </Link>
+      ) : null}
+      {signedIn ? null : readerAccountsEnabled ? (
+        <>
+          <Link href="/account/login" onClick={onNavigate} className="header-action header-action-outline">
+            Log in
+          </Link>
+          <Link href="/account/signup" onClick={onNavigate} className="header-action header-action-solid">
+            Sign up
+          </Link>
+        </>
+      ) : (
+        <>
+          <TelegramJoinButton
+            label="Log in"
+            onOpen={onNavigate}
+            className="header-action header-action-outline"
+          />
+          <TelegramJoinButton
+            label="Sign up"
+            onOpen={onNavigate}
+            className="header-action header-action-solid"
+          />
+        </>
+      )}
     </div>
   );
 }
 
 export function SiteHeader() {
   const pathname = usePathname();
+  const showReading = useShowReading();
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
 
@@ -126,9 +152,11 @@ export function SiteHeader() {
         {/* The single Telegram button sits in the header's right corner at every width. */}
         <span className="ml-auto inline-flex items-center gap-2 xl:ml-0">
           {/* Phones and tablets: one tap into the reader app without opening the menu. */}
-          <Link href="/app" aria-label="Open my reading space" title="My reading" className="reading-space-button xl:hidden">
-            <AppIcon name="book" className="size-[1.35rem]" />
-          </Link>
+          {showReading ? (
+            <Link href="/app" aria-label="Open my reading space" title="My reading" className="reading-space-button xl:hidden">
+              <AppIcon name="book" className="size-[1.35rem]" />
+            </Link>
+          ) : null}
           <TelegramAlertButton />
         </span>
 

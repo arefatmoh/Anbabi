@@ -1,4 +1,4 @@
-import { contentConfig, contentRequest } from "./supabase";
+import { contentSource, contentRequest } from "./supabase";
 import type {
   ArticleSection,
   HomeProgram,
@@ -21,7 +21,7 @@ function image(row: Media) {
 }
 
 async function rows<T>(query: string): Promise<T[] | null> {
-  if (!contentConfig()) return null;
+  if (!contentSource()) return null;
   const result: T[] = [];
   for (let offset = 0; ; offset += 100) {
     const page = await contentRequest<T[]>(

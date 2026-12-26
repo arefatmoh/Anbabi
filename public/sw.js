@@ -74,6 +74,8 @@ self.addEventListener("fetch", (event) => {
 
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
+  // Emailed account links and saved progress must never be stored in the offline cache.
+  if (url.pathname.startsWith("/account/") || url.pathname.startsWith("/api/")) return;
   // Staff pages and drafts must never be stored in the offline cache.
   if (url.pathname === "/admin" || url.pathname.startsWith("/admin/")) return;
   // Client-side navigation data is always fetched fresh; offline, Next.js falls back to a full page load.

@@ -3,7 +3,7 @@
 import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { contentConfig, contentRequest } from "@/lib/content/supabase";
+import { contentSource, contentRequest } from "@/lib/content/supabase";
 import { editorToken, sessionCookie } from "./session";
 
 function value(data: FormData, name: string) {
@@ -57,7 +57,7 @@ async function uploadCycleImage(file: File, token: string) {
       : matches(0, [82, 73, 70, 70]) && matches(8, [87, 69, 66, 80])
         ? { extension: "webp", mime: "image/webp" }
         : null;
-  const config = contentConfig();
+  const config = contentSource();
   if (!format || file.size > 4 * 1024 * 1024 || !config) return null;
   const path = `book-covers/cycles/${crypto.randomUUID()}.${format.extension}`;
   await contentRequest(`/storage/v1/object/${path}`, token, {

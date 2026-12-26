@@ -41,6 +41,7 @@ import {
   contactPrinciples,
   mockBooks,
   privacyPolicy,
+  readerAccountPrivacySection,
   mockCurrentCycle,
   mockVoices,
   readingJourney,
@@ -53,6 +54,7 @@ import {
   readingCircles,
   testimonials,
 } from "@/lib/mock-content";
+import { readerAccountsEnabled } from "@/lib/reader/account-config";
 
 export type HomeContent = {
   currentCycle: ReadingCycle;
@@ -381,7 +383,12 @@ export async function getShopContent(): Promise<ShopContent> {
 }
 
 export async function getPrivacyContent(): Promise<PolicyPageContent> {
-  return privacyPolicy;
+  if (!readerAccountsEnabled) return privacyPolicy;
+  const [browsing, ...rest] = privacyPolicy.sections;
+  return {
+    ...privacyPolicy,
+    sections: [browsing, readerAccountPrivacySection, ...rest],
+  };
 }
 
 export async function getCommunityGuidelinesContent(): Promise<PolicyPageContent> {

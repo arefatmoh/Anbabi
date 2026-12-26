@@ -1,7 +1,19 @@
 export function contentConfig() {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "");
-  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim().replace(/\/$/, "");
+  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim();
   return url && key ? { url, key } : null;
+}
+
+/**
+ * Where page content and the staff dashboard connect. A production site keeps
+ * its built-in pages unless CONTENT_SOURCE=database, so reader accounts can use
+ * the project before its content is ready to replace them.
+ */
+export function contentSource() {
+  return process.env.CONTENT_SOURCE === "database" ||
+    process.env.NODE_ENV === "development"
+    ? contentConfig()
+    : null;
 }
 
 export async function contentRequest<T>(
@@ -9,7 +21,7 @@ export async function contentRequest<T>(
   token?: string,
   init?: RequestInit,
 ): Promise<T> {
-  const config = contentConfig();
+  const config = contentSource();
   if (!config) throw new Error("Connect Supabase to manage content.");
   const response = await fetch(config.url + path, {
     ...init,

@@ -3,7 +3,8 @@
 import { useSyncExternalStore } from "react";
 
 /**
- * Reader data saved on this device (localStorage) until reader accounts exist.
+ * Reader data saved on this device (localStorage). With an account, sync.ts
+ * keeps the account copy in step.
  * Everything starts empty: points and achievements are only ever derived from
  * what the reader actually does here.
  */
@@ -53,7 +54,7 @@ export const POINTS: Record<ActivityType, number> = {
 const STORAGE_KEY = "anbabi:reader:v1";
 const MAX_ACTIVITY = 200;
 
-const emptyState: ReaderState = {
+export const emptyState: ReaderState = {
   version: 1,
   profile: { name: "" },
   settings: { textSize: "md", readerTheme: "paper" },
@@ -66,20 +67,23 @@ const emptyState: ReaderState = {
 let cached: ReaderState | null = null;
 const listeners = new Set<() => void>();
 
+export function normalizeState(value: unknown): ReaderState {
+  const parsed = value as Partial<ReaderState> | null;
+  return parsed?.version === 1
+    ? {
+        ...emptyState,
+        ...parsed,
+        profile: { ...emptyState.profile, ...parsed.profile },
+        settings: { ...emptyState.settings, ...parsed.settings },
+      }
+    : emptyState;
+}
+
 function read(): ReaderState {
   if (cached) return cached;
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
-    const parsed = raw ? (JSON.parse(raw) as Partial<ReaderState>) : null;
-    cached =
-      parsed?.version === 1
-        ? {
-            ...emptyState,
-            ...parsed,
-            profile: { ...emptyState.profile, ...parsed.profile },
-            settings: { ...emptyState.settings, ...parsed.settings },
-          }
-        : emptyState;
+    cached = normalizeState(raw ? JSON.parse(raw) : null);
   } catch {
     cached = emptyState;
   }
@@ -96,8 +100,21 @@ function write(next: ReaderState) {
   listeners.forEach((listener) => listener());
 }
 
+const changeListeners = new Set<() => void>();
+
+/** Called after the reader changes something, not after a sync. */
+export function onLocalChange(listener: () => void) {
+  changeListeners.add(listener);
+  return () => {
+    changeListeners.delete(listener);
+  };
+}
+
+export { read as readState, write as replaceState };
+
 function update(change: (state: ReaderState) => ReaderState) {
   write(change(read()));
+  changeListeners.forEach((listener) => listener());
 }
 
 function subscribe(listener: () => void) {
@@ -198,7 +215,7 @@ export const readerActions = {
     });
   },
   reset() {
-    write(emptyState);
+    update(() => emptyState);
   },
   exportJson(): string {
     return JSON.stringify(read(), null, 2);

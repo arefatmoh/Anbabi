@@ -20,6 +20,7 @@ import {
   totalPoints,
   useReaderState,
 } from "@/lib/reader/store";
+import { useHasSession } from "@/lib/reader/sync";
 import { cn } from "@/lib/utils";
 
 function greeting() {
@@ -39,6 +40,7 @@ export function DashboardView({
   programs: readonly HomeProgram[];
 }) {
   const state = useReaderState();
+  const signedIn = useHasSession();
   const steps = cycle.schedule;
   const done = steps.filter((step) => state.checkIns[step.id]).length;
   const nextStep = steps.find((step) => !state.checkIns[step.id]);
@@ -130,7 +132,7 @@ export function DashboardView({
             <StatTile icon="article" value={finishedArticles} label="Articles read" />
           </div>
           <p className="text-ink/55 mt-4 text-xs leading-5">
-            Saved on this device. Points come from check-ins and finished reading.
+            {signedIn ? "Saved to your account." : "Saved on this device."} Points come from check-ins and finished reading.
           </p>
         </section>
       </div>

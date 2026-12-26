@@ -970,6 +970,22 @@ export const contactPrinciples: readonly ContactPrinciple[] = [
   },
 ];
 
+/** Shown on the privacy page only while reader accounts are switched on. */
+export const readerAccountPrivacySection: PolicyPageContent["sections"][number] = {
+  title: "Reader accounts",
+  body: [
+    "An account is optional. It keeps your reading progress safe and lets you continue on another device.",
+    "Your saved progress is not shown to other readers. Passwords are stored in scrambled form by our database provider, so our team cannot read them. An email service delivers account emails, such as confirming your address.",
+    "You can delete your account at any time from Profile in My reading. This erases your account details and saved progress from our database.",
+  ],
+  bullets: [
+    "Your name and email address",
+    "Your check-ins, reading progress, points, and reading preferences",
+    "The titles of books you add yourself, but never the files, which stay on your device",
+    "Small cookies that keep you logged in, and nothing for advertising",
+  ],
+};
+
 export const privacyPolicy: PolicyPageContent = {
   isMock: true,
   slug: "privacy",

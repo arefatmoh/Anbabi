@@ -5,7 +5,7 @@ import type {
   ScheduleStep,
 } from "@/lib/content-types";
 import { publishedBooks } from "./published";
-import { contentConfig, contentRequest } from "./supabase";
+import { contentSource, contentRequest } from "./supabase";
 
 type CycleRow = {
   slug: string;
@@ -38,7 +38,7 @@ type CycleRow = {
 
 export const getPublishedCycles = cache(async () => {
   const cycles: { cycle: ReadingCycle; featured: boolean }[] = [];
-  if (!contentConfig()) return cycles;
+  if (!contentSource()) return cycles;
 
   const [books, rows] = await Promise.all([
     publishedBooks(),
