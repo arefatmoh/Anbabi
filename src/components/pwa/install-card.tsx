@@ -14,10 +14,10 @@ import { readerAccountsEnabled } from "@/lib/reader/account-config";
 import { useHasSession } from "@/lib/reader/sync";
 import { cn } from "@/lib/utils";
 
-/** Long enough to see the page first. */
-const DELAY_MS = 2500;
+/** Just long enough for the page to appear first. */
+const DELAY_MS = 1000;
 /** How often to see whether the card is due again after "Not now". */
-const CHECK_MS = 15_000;
+const CHECK_MS = 5_000;
 
 const solid =
   "bg-brand-orange-deep hover:bg-ink focus-visible:outline-brand-orange inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-full px-5 text-base font-bold text-white transition focus-visible:outline-3 focus-visible:outline-offset-2";
@@ -195,9 +195,8 @@ export function InstallCard() {
       }}
       className={cn(
         "install-card border-ink/10 bg-paper text-ink fixed z-[60] rounded-3xl border p-5 shadow-[0_16px_50px_rgb(0_0_0/22%)]",
-        "inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] sm:right-auto sm:bottom-5 sm:left-5 sm:w-[23rem] lg:top-32 lg:right-6 lg:bottom-auto lg:left-auto",
-        quietPage &&
-          "max-md:bottom-[calc(5.25rem+env(safe-area-inset-bottom))]",
+        // At the very top; on wide screens, just under the menu.
+        "inset-x-3 top-[calc(0.75rem+env(safe-area-inset-top))] sm:mx-auto sm:max-w-[25rem] lg:top-32 lg:right-6 lg:left-auto lg:w-[25rem]",
       )}
     >
       <button

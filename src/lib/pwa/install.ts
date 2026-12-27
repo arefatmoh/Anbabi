@@ -33,7 +33,7 @@ type InstallState = {
 
 const DONE_KEY = "anbabi:install:done";
 const LATER_KEY = "anbabi:install:later";
-const AGAIN_MS = 2 * 60_000;
+const AGAIN_MS = 60_000;
 
 const nothing: InstallState = { way: null, card: null, installed: false };
 let state = nothing;
@@ -118,7 +118,7 @@ export function useInstall(): InstallState {
   );
 }
 
-/** "I've added it" is kept for good; "Not now" only for a couple of minutes. */
+/** "I've added it" is kept for good; "Not now" only for a minute. */
 function canOffer() {
   try {
     return (
@@ -185,7 +185,7 @@ export const installActions = {
       set({ way: window.anbabiInstall ? "prompt" : way, card: null });
     }
   },
-  /** Asks again in two minutes, and on every new visit. */
+  /** Asks again in a minute, and on every new visit. */
   later() {
     askAgainSoon();
     set({ card: null, installed: false });
