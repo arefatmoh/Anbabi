@@ -146,12 +146,16 @@ export function SiteHeader() {
           </ul>
         </nav>
 
-        <div className="hidden xl:block">
-          <HeaderActions />
-        </div>
-
         {/* The single Telegram button sits in the header's right corner at every width. */}
-        <span className="ml-auto inline-flex items-center gap-2 xl:ml-0">
+        <div className="ml-auto flex items-center gap-2 xl:ml-0 xl:gap-3">
+          <InstallAppButton
+            label="Install"
+            labelClassName="max-[374px]:hidden"
+            className="header-install"
+          />
+          <div className="hidden xl:block">
+            <HeaderActions />
+          </div>
           {/* Phones and tablets: one tap into the reader app without opening the menu. */}
           {showReading ? (
             <Link href="/app" aria-label="Open my reading space" title="My reading" className="reading-space-button xl:hidden">
@@ -159,7 +163,7 @@ export function SiteHeader() {
             </Link>
           ) : null}
           <TelegramAlertButton />
-        </span>
+        </div>
 
         <button
           type="button"

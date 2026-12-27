@@ -56,7 +56,20 @@ function Steps({ items }: { items: ReactNode[] }) {
   );
 }
 
-const steps: Record<"iphone" | "android" | "open-safari", ReactNode[]> = {
+const steps: Record<
+  "iphone" | "android" | "open-safari" | "menu",
+  ReactNode[]
+> = {
+  menu: [
+    <>
+      Open <strong>anbabi.org</strong> in Chrome or Edge.
+    </>,
+    <>
+      Open the browser’s menu, <strong>⋮</strong> or <strong>•••</strong>, and
+      choose <strong>Install</strong>. On a computer, the install button may
+      also be in the address bar.
+    </>,
+  ],
   iphone: [
     <>
       Tap <strong>Share</strong> <ShareIcon />. If you don’t see it, tap{" "}
@@ -95,8 +108,9 @@ function openInChrome() {
   window.location.href = `intent://${host}${pathname}${search}#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=${fallback};end`;
 }
 
-function Actions({ way }: { way: InstallWay }) {
-  const [showSteps, setShowSteps] = useState(false);
+function Actions({ way, asked }: { way: InstallWay; asked: boolean }) {
+  // Someone who tapped an install button already wants the steps.
+  const [showSteps, setShowSteps] = useState(asked);
   const later = (
     <button type="button" className={quiet} onClick={installActions.later}>
       Not now
@@ -244,7 +258,7 @@ export function InstallCard() {
           ) : null}
         </div>
       ) : way ? (
-        <Actions key={way} way={way} />
+        <Actions key={`${way}-${card}`} way={way} asked={card === "asked"} />
       ) : null}
     </section>
   );
