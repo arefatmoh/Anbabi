@@ -222,6 +222,40 @@ select {
   transform: translateY(-1px);
 }
 
+.header-install {
+  display: inline-flex;
+  min-width: 2.35rem;
+  min-height: 2.35rem;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  padding-inline: 0.75rem;
+  border-radius: 999px;
+  background: var(--color-peach);
+  color: var(--color-ink);
+  font-family: var(--font-display);
+  font-size: 0.9rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 180ms ease, transform 180ms ease;
+}
+
+.header-install:hover {
+  background: #ffc894;
+  transform: translateY(-1px);
+}
+
+.header-install:focus-visible {
+  outline: 3px solid var(--color-brand-orange);
+  outline-offset: 3px;
+}
+
+@media (max-width: 374px) {
+  .header-install { padding-inline: 0; width: 2.35rem; }
+}
+
 /* Layered so the xl:hidden utility on the same element can hide it. */
 @layer components {
 .reading-space-button {

@@ -18,10 +18,11 @@ declare global {
 
 /**
  * How this visitor can get the app: a one-tap prompt, steps to follow, or by
- * moving from an app's built-in browser to a real one.
+ * moving from an app's built-in browser to a real one. "menu" is for browsers
+ * that aren't offering it now: only the install buttons use it, never the site.
  */
 export type InstallWay =
-  "prompt" | "iphone" | "android" | "open-safari" | "open-chrome";
+  "prompt" | "iphone" | "android" | "open-safari" | "open-chrome" | "menu";
 
 type InstallState = {
   /** Null when installing isn't possible or it is already the app. */
@@ -88,17 +89,18 @@ function start() {
   window.addEventListener("anbabi:install", offer);
   window.addEventListener("appinstalled", () => {
     window.anbabiInstall = null;
+    remember("localStorage", DONE_KEY, "1");
     set({ way: null, installed: true, card: "asked" });
   });
   state = {
     ...state,
     way: window.anbabiInstall
       ? "prompt"
-      : detectWay(
+      : (detectWay(
           navigator.userAgent,
           navigator.maxTouchPoints,
           Boolean(window.TelegramWebview ?? window.TelegramWebviewProxy),
-        ),
+        ) ?? (isDone() ? null : "menu")),
   };
 }
 
@@ -118,11 +120,19 @@ export function useInstall(): InstallState {
   );
 }
 
+function isDone() {
+  try {
+    return Boolean(window.localStorage.getItem(DONE_KEY));
+  } catch {
+    return false;
+  }
+}
+
 /** "I've added it" is kept for good; "Not now" only for a minute. */
 function canOffer() {
   try {
     return (
-      !window.localStorage.getItem(DONE_KEY) &&
+      !isDone() &&
       Number(window.sessionStorage.getItem(LATER_KEY) ?? 0) <= Date.now()
     );
   } catch {
@@ -157,7 +167,13 @@ function askAgainSoon() {
 export const installActions = {
   /** The site suggests the app, unless the reader recently said no. */
   offer() {
-    if (state.way && !state.card && canOffer() && !isBusy())
+    if (
+      state.way &&
+      state.way !== "menu" &&
+      !state.card &&
+      canOffer() &&
+      !isBusy()
+    )
       set({ card: "offered" });
   },
   /** Opens the browser's own install window, or our card with the steps. */
@@ -181,7 +197,7 @@ export const installActions = {
     } else {
       askAgainSoon();
       // Until the browser makes a new offer, Android readers can use its menu.
-      const way = /Android/.test(navigator.userAgent) ? "android" : null;
+      const way = /Android/.test(navigator.userAgent) ? "android" : "menu";
       set({ way: window.anbabiInstall ? "prompt" : way, card: null });
     }
   },
