@@ -976,7 +976,7 @@ export const readerAccountPrivacySection: PolicyPageContent["sections"][number] 
   title: "Reader accounts",
   body: [
     "An account is optional. It keeps your reading progress safe and lets you continue on another device.",
-    "Your saved progress is not shown to other readers. Passwords are stored in scrambled form by our database provider, so our team cannot read them. An email service delivers account emails, such as confirming your address.",
+    "Your saved progress is not shown to other readers unless you join the Top readers list. If you join, logged-in readers see your name, the drawing you chose and your points for a book, but never your photo or email address. You can leave the list at any time, which clears these from it. Passwords are stored in scrambled form by our database provider, so our team cannot read them. An email service delivers account emails, such as confirming your address.",
     "You can delete your account at any time from Profile in My reading. This erases your account details and saved progress from our database.",
   ],
   bullets: [

@@ -11,6 +11,7 @@ import {
   ProgressBar,
   StatTile,
 } from "@/components/app/app-ui";
+import { TopReaders } from "@/components/app/top-readers";
 import {
   POINTS,
   achievements,
@@ -40,7 +41,13 @@ const pointRules = [
   { label: "Finish a blog article", points: `+${POINTS.article}` },
 ];
 
-export function ActivitiesView({ cycle }: { cycle: CycleGoal }) {
+export function ActivitiesView({
+  cycle,
+  bookTitle,
+}: {
+  cycle: CycleGoal;
+  bookTitle: string;
+}) {
   const state = useReaderState();
   const badges = achievements(state, cycle);
   const earned = badges.filter((badge) => badge.earned).length;
@@ -157,6 +164,8 @@ export function ActivitiesView({ cycle }: { cycle: CycleGoal }) {
               : `You read on ${daysRead} of the last 7 days.`}
           </p>
         </section>
+
+        <TopReaders book={{ slug: cycle.slug, title: bookTitle }} />
 
         <section>
           <PanelTitle

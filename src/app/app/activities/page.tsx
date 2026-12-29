@@ -9,6 +9,7 @@ export default async function AppActivitiesRoute() {
   const { currentCycle } = await getAppContent();
   return (
     <ActivitiesView
+      bookTitle={currentCycle.book.title}
       cycle={{
         slug: currentCycle.book.slug,
         pages: currentCycle.pageCount,
