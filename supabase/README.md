@@ -148,6 +148,19 @@ one form at `/admin` (Current Cycle), without `CONTENT_SOURCE=database`.
 - Starting a cycle moves the previous one to past cycles in the same step.
 - Pages update as soon as the form is saved, and otherwise every five minutes.
 
+## Top readers
+
+Migration `008_top_readers.sql` adds the Top readers list in Activities. Until it
+is applied, logged-in readers do not see the list.
+
+- Requires migrations `005` and `007`.
+- Readers choose to join. The list shows their name, drawing and points for the
+  current book to logged-in readers only; leaving clears them.
+- The database works out the points each time progress is saved, with the same
+  rules as `src/lib/reader/counting.ts`. Change both together.
+- Pages of a hard copy are what the reader enters. To hide someone, open the
+  `top_readers` table in Supabase and set `hidden` to true.
+
 ## Reading cycle book files
 
 Migration `006_cycle_book_files.sql` adds the private `cycle-books` storage

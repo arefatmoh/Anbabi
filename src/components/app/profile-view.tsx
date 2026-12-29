@@ -205,7 +205,8 @@ function EditProfile({ onDone }: { onDone: () => void }) {
         </button>
       </div>
       <p className="text-ink/60 text-xs leading-5">
-        Other readers can’t see your name or picture here. They are saved{" "}
+        Other readers see your name and drawing only if you join Top readers in
+        Activities. They never see your photo. Both are saved{" "}
         {signedIn ? "to your account" : "on this device only"}.
       </p>
     </div>
